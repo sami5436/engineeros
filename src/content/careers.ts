@@ -1,0 +1,151 @@
+import type { CareerCompetencySeed, CareerPathSeed } from "./types";
+
+// requiredLevel scale: 1 Familiar, 2 Understand, 3 Can implement independently,
+// 4 Can debug and optimize, 5 Can teach and explain.
+const c = (
+  name: string,
+  description: string,
+  skillIds: string[],
+  requiredLevel: CareerCompetencySeed["requiredLevel"],
+): CareerCompetencySeed => ({ name, description, skillIds, requiredLevel });
+
+export const careerPaths: CareerPathSeed[] = [
+  {
+    slug: "software-engineer-1",
+    name: "Software Engineer I",
+    description:
+      "Entry level engineer who delivers well-scoped tasks in a C++ and RTOS codebase with guidance. Expected to write correct, tested code, use the approved AI assistant responsibly, and learn the system quickly.",
+    trackWeights: { cpp: 25, rtos: 15, linux: 15, aiprod: 20, gpu: 3, robotics: 2, fde: 5, pro: 15 },
+    competencies: [
+      c("Modern C++ fundamentals", "Write idiomatic C++ using RAII, smart pointers, and the standard library.", ["cpp-modern-features", "cpp-object-lifetime", "cpp-smart-pointers", "cpp-stl-internals"], 3),
+      c("Memory and lifetime reasoning", "Understand stack, heap, and the causes of undefined behavior.", ["cpp-stack-heap", "cpp-undefined-behavior", "cpp-move-semantics"], 2),
+      c("Basic concurrency", "Use mutexes and condition variables correctly and recognize races.", ["cpp-thread-safety", "linux-processes-threads", "rtos-deadlock-race"], 2),
+      c("RTOS fundamentals", "Explain tasks, scheduling, queues, and semaphores and use them in small features.", ["rtos-architecture", "rtos-scheduling", "rtos-queues", "rtos-mutex-semaphore"], 2),
+      c("Interrupts and drivers", "Understand ISR rules and read a simple peripheral driver.", ["rtos-interrupts", "rtos-drivers", "rtos-hal"], 2),
+      c("Linux and tooling", "Build with CMake, debug with GDB, and use the command line productively.", ["linux-cmake", "linux-gdb", "linux-posix"], 3),
+      c("Sanitizers and testing", "Run sanitizers and write unit tests for new code.", ["linux-valgrind-sanitizers", "rtos-embedded-testing", "ai-test-generation"], 3),
+      c("AI-assisted development with verification", "Use the approved assistant for exploration, tests, and drafts, and verify every output.", ["ai-prompts", "ai-codebase-exploration", "ai-verification", "ai-hallucinated-apis"], 3),
+      c("Debugging method", "Reproduce, narrow, and confirm causes before fixing.", ["pro-debugging-method", "ai-debugging", "ai-log-analysis"], 2),
+      c("Git and code review", "Use Git well, write clear commits, and respond to review feedback.", ["pro-git-internals", "pro-code-reviews", "pro-technical-writing"], 3),
+    ],
+  },
+  {
+    slug: "software-engineer-2",
+    name: "Software Engineer II",
+    description:
+      "Independent engineer who owns features end to end, debugs across layers, and reviews others' code. Expected to estimate, plan, and communicate risks, and to deepen C++ and RTOS expertise.",
+    trackWeights: { cpp: 25, rtos: 18, linux: 15, aiprod: 15, gpu: 5, robotics: 4, fde: 6, pro: 12 },
+    competencies: [
+      c("Advanced C++ design", "Design with templates, move semantics, and the rule of five.", ["cpp-templates-concepts", "cpp-move-semantics", "cpp-rule-of-five", "cpp-design-patterns"], 3),
+      c("Embedded C++ practices", "Write C++ suitable for constrained, deterministic targets.", ["cpp-embedded-practices", "cpp-alignment-padding", "cpp-stack-heap"], 4),
+      c("Concurrency in C++", "Use atomics and memory ordering correctly in simple cases.", ["cpp-thread-safety", "cpp-atomics-ordering", "cpp-lock-free"], 3),
+      c("RTOS design", "Design task structure, priorities, and synchronization for a feature.", ["rtos-scheduling", "rtos-priority-inversion", "rtos-deadlines", "rtos-freertos-zephyr"], 3),
+      c("Concurrency debugging", "Diagnose deadlocks, races, and priority inversion in an RTOS system.", ["rtos-deadlock-race", "rtos-mutex-semaphore", "rtos-priority-inversion"], 3),
+      c("Hardware interaction", "Implement and test drivers using DMA and interrupts.", ["rtos-dma", "rtos-drivers", "rtos-interrupts", "rtos-hil"], 3),
+      c("Linux systems", "Work with processes, sockets, IPC, and cross-compilation.", ["linux-processes-threads", "linux-sockets", "linux-ipc", "linux-cross-compile"], 3),
+      c("Profiling and performance", "Measure before optimizing and use profilers.", ["cpp-profiling", "linux-perf", "rtos-determinism"], 3),
+      c("AI workflows for the SDLC", "Apply the approved assistant to planning, review, and testing with measured benefit.", ["ai-implementation-planning", "ai-code-review", "ai-refactoring", "ai-measuring-gains"], 3),
+      c("Estimation and communication", "Estimate work, report status, and surface risk early.", ["pro-estimating", "pro-status-updates", "pro-risk-communication"], 3),
+      c("Code review and writing", "Give useful reviews and write clear design notes.", ["pro-code-reviews", "pro-technical-writing", "pro-reading-specs"], 3),
+    ],
+  },
+  {
+    slug: "senior-embedded",
+    name: "Senior Embedded Engineer",
+    description:
+      "Technical owner of firmware subsystems who sets architecture, debugs hard timing and hardware faults, and mentors others. Expected to be deeply fluent in RTOS, C++ on constrained targets, and safety-minded design.",
+    trackWeights: { cpp: 22, rtos: 30, linux: 18, aiprod: 8, gpu: 3, robotics: 5, fde: 2, pro: 12 },
+    competencies: [
+      c("Deterministic C++", "Write and review C++ with bounded time and memory behavior.", ["cpp-embedded-practices", "cpp-lock-free", "cpp-atomics-ordering", "cpp-undefined-behavior"], 5),
+      c("RTOS architecture", "Design and justify task models, priorities, and IPC for a whole system.", ["rtos-architecture", "rtos-scheduling", "rtos-preemptive-coop", "rtos-determinism"], 5),
+      c("Real-time analysis", "Reason about deadlines, jitter, and worst-case behavior and verify with measurement.", ["rtos-deadlines", "rtos-priority-inversion", "rtos-cortex-m", "cpp-profiling"], 4),
+      c("Interrupts and DMA", "Debug and optimize interrupt and DMA-driven data paths.", ["rtos-interrupts", "rtos-dma", "rtos-drivers", "rtos-hal"], 4),
+      c("Fault handling and recovery", "Design watchdog, fault capture, and recovery strategies.", ["rtos-watchdogs", "rtos-fault-handling", "rtos-safety-critical"], 4),
+      c("Memory management on MCUs", "Manage memory with static pools, linker scripts, and stack analysis.", ["rtos-memory-mgmt", "cpp-stack-heap", "cpp-alignment-padding"], 4),
+      c("Test and HIL strategy", "Build test strategies including HIL and fault injection.", ["rtos-embedded-testing", "rtos-hil", "linux-valgrind-sanitizers"], 4),
+      c("Embedded Linux and build systems", "Work with embedded Linux, device trees, and Yocto or Buildroot.", ["linux-embedded", "linux-device-trees", "linux-buildroot-yocto", "linux-cross-compile"], 4),
+      c("Software architecture", "Make and document architectural decisions with trade-offs.", ["pro-software-architecture", "pro-decision-making", "cpp-design-patterns"], 4),
+      c("Mentoring and review leadership", "Raise team quality through reviews, mentoring, and clear writing.", ["pro-mentoring", "pro-code-reviews", "pro-technical-writing", "pro-swe2-senior"], 5),
+      c("Ownership and risk", "Own problems end to end and communicate risk and status to stakeholders.", ["pro-ownership", "pro-risk-communication", "pro-estimating"], 4),
+    ],
+  },
+  {
+    slug: "robotics-engineer",
+    name: "Robotics Engineer",
+    description:
+      "Builds software that senses, plans, and controls physical systems using ROS 2, estimation, and control. Needs strong C++, real-time awareness, and the habit of validating in simulation before hardware.",
+    trackWeights: { cpp: 18, rtos: 12, linux: 15, aiprod: 7, gpu: 8, robotics: 28, fde: 4, pro: 8 },
+    competencies: [
+      c("C++ for robotics", "Write performant, safe C++ for perception and control nodes.", ["cpp-modern-features", "cpp-templates-concepts", "cpp-move-semantics", "cpp-profiling"], 4),
+      c("ROS 2 systems", "Build nodes, launch files, QoS configurations, and lifecycle management.", ["rob-ros2", "rob-architecture", "rob-simulation"], 4),
+      c("Coordinate frames and transforms", "Use transform trees and frame conventions correctly.", ["rob-coordinate-systems", "rob-sensors-actuators"], 4),
+      c("Control", "Implement and tune PID and understand stability and delay effects.", ["rob-control-fundamentals", "rob-pid", "rob-realtime"], 4),
+      c("State estimation", "Implement Kalman filtering and fuse multiple sensors.", ["rob-state-estimation", "rob-kalman", "rob-sensor-fusion"], 4),
+      c("Navigation and planning", "Configure and debug navigation stacks.", ["rob-navigation", "rob-simulation", "rob-coordinate-systems"], 3),
+      c("Perception and edge AI", "Run vision models on robot hardware within latency budgets.", ["rob-computer-vision", "rob-edge-ai", "gpu-model-inference"], 3),
+      c("Real-time and embedded interfaces", "Interface with microcontrollers and meet real-time constraints.", ["rtos-freertos-zephyr", "rtos-deadlines", "rtos-drivers"], 3),
+      c("Linux and networking", "Work with Linux internals, networking, and Docker for robot software.", ["linux-networking", "linux-docker", "linux-perf", "linux-ipc"], 3),
+      c("Simulation and testing", "Build repeatable simulation tests and scenario regressions.", ["rob-simulation", "rtos-embedded-testing", "ai-test-generation"], 4),
+      c("Debugging physical systems", "Isolate faults across sensors, software, and mechanics.", ["pro-debugging-method", "ai-root-cause", "linux-gdb"], 4),
+    ],
+  },
+  {
+    slug: "ai-infra-engineer",
+    name: "AI Infrastructure Engineer",
+    description:
+      "Builds and optimizes the systems that train and serve models: GPU kernels, inference runtimes, and the serving stack. Needs computer architecture depth, performance engineering, and solid systems skills.",
+    trackWeights: { cpp: 18, rtos: 5, linux: 17, aiprod: 8, gpu: 35, robotics: 4, fde: 5, pro: 8 },
+    competencies: [
+      c("Computer architecture", "Explain CPU versus GPU execution, caches, and bandwidth limits.", ["gpu-computer-architecture", "gpu-cpu-vs-gpu", "gpu-memory-bandwidth"], 4),
+      c("CUDA programming", "Write and optimize CUDA kernels.", ["gpu-cuda-fundamentals", "gpu-parallel-programming", "gpu-memory-hierarchy"], 4),
+      c("GPU profiling", "Profile kernels and reason about memory versus compute bounds.", ["gpu-profiling", "gpu-memory-bandwidth", "cpp-profiling"], 4),
+      c("Inference runtimes", "Deploy models with ONNX and TensorRT.", ["gpu-model-inference", "gpu-onnx", "gpu-tensorrt"], 4),
+      c("Model optimization", "Apply quantization and other optimizations and measure accuracy trade-offs.", ["gpu-quantization", "gpu-model-optimization", "gpu-inference-latency"], 4),
+      c("AI infrastructure and scale", "Understand serving architecture and distributed training basics.", ["gpu-ai-infra", "gpu-distributed", "linux-docker"], 3),
+      c("High-performance C++", "Write cache-aware, concurrent C++.", ["cpp-templates-concepts", "cpp-lock-free", "cpp-atomics-ordering", "cpp-alignment-padding"], 4),
+      c("Linux systems and performance", "Use perf, understand virtual memory, and tune system behavior.", ["linux-perf", "linux-virtual-memory", "linux-networking", "linux-internals"], 4),
+      c("Production AI systems", "Operate model services with monitoring and safe rollout.", ["fde-production-ai", "fde-evals", "fde-system-design"], 3),
+      c("AI-assisted engineering", "Use the approved assistant to explore and verify performance work.", ["ai-codebase-exploration", "ai-verification", "ai-evaluating-code"], 3),
+      c("Technical communication", "Write clear performance reports and design docs.", ["pro-technical-writing", "pro-decision-making"], 3),
+    ],
+  },
+  {
+    slug: "embedded-ai-engineer",
+    name: "Embedded AI Engineer",
+    description:
+      "Puts machine learning models onto constrained devices: quantization, runtimes, memory budgets, and real-time integration. Sits between firmware and ML, so needs both RTOS discipline and model optimization skill.",
+    trackWeights: { cpp: 17, rtos: 20, linux: 12, aiprod: 6, gpu: 18, robotics: 17, fde: 3, pro: 7 },
+    competencies: [
+      c("Embedded C++", "Write efficient C++ for constrained devices.", ["cpp-embedded-practices", "cpp-stack-heap", "cpp-alignment-padding", "cpp-compile-time"], 4),
+      c("RTOS integration", "Integrate inference into an RTOS system without breaking deadlines.", ["rtos-scheduling", "rtos-deadlines", "rtos-freertos-zephyr", "rtos-determinism"], 4),
+      c("Memory budgeting", "Plan and verify RAM, flash, and arena use for model and runtime.", ["rtos-memory-mgmt", "rob-embedded-ml", "cpp-stack-heap"], 4),
+      c("Model deployment formats", "Convert and validate models through ONNX and device runtimes.", ["gpu-onnx", "gpu-model-inference", "rob-embedded-ml"], 3),
+      c("Quantization and optimization", "Quantize models and quantify accuracy and latency cost.", ["gpu-quantization", "gpu-model-optimization", "gpu-inference-latency"], 4),
+      c("Edge accelerators and GPU basics", "Use GPU or accelerator runtimes on edge devices.", ["gpu-cuda-fundamentals", "gpu-tensorrt", "rob-edge-ai"], 3),
+      c("Sensors and signal pipelines", "Acquire sensor data via DMA and pipeline it into models.", ["rtos-dma", "rtos-drivers", "rob-sensors-actuators"], 3),
+      c("Robotics and perception", "Understand the robotics context that edge models run in.", ["rob-computer-vision", "rob-sensor-fusion", "rob-ros2"], 3),
+      c("Embedded Linux", "Deploy and operate on embedded Linux targets.", ["linux-embedded", "linux-cross-compile", "linux-docker"], 3),
+      c("Testing and fault handling", "Test on host and HIL and handle model and sensor failures gracefully.", ["rtos-embedded-testing", "rtos-hil", "rtos-fault-handling", "ai-verification"], 4),
+    ],
+  },
+  {
+    slug: "forward-deployed-engineer",
+    name: "Forward Deployed Engineer",
+    description:
+      "Customer-facing engineer who turns ambiguous business needs into working AI integrations, often on site or in the customer's environment. Needs LLM application skills, strong systems judgment, and clear communication.",
+    trackWeights: { cpp: 8, rtos: 3, linux: 12, aiprod: 20, gpu: 7, robotics: 3, fde: 38, pro: 9 },
+    competencies: [
+      c("LLM application development", "Build with LLM APIs, structured outputs, and tool calling.", ["fde-llm-apis", "fde-structured-outputs", "fde-tool-calling", "fde-python"], 4),
+      c("Retrieval and embeddings", "Design RAG systems with embeddings and vector search.", ["fde-embeddings", "fde-vector-dbs", "fde-rag"], 4),
+      c("Agents and protocols", "Build agent workflows and integrate with MCP servers.", ["fde-agents", "fde-mcp", "fde-tool-calling"], 3),
+      c("Evaluation", "Create evals that catch regressions and measure real quality.", ["fde-evals", "fde-prompt-engineering", "ai-verification"], 4),
+      c("Production AI", "Deploy with monitoring, cost control, and safe failure behavior.", ["fde-production-ai", "fde-system-design", "linux-docker"], 4),
+      c("Enterprise integration", "Integrate with customer systems, identity, and data constraints.", ["fde-enterprise-integrations", "linux-networking", "fde-solution-architecture"], 4),
+      c("Requirements discovery", "Elicit real requirements and translate business needs into engineering work.", ["fde-requirements-discovery", "fde-business-to-engineering", "pro-reading-specs"], 4),
+      c("Customer communication and demos", "Explain trade-offs to non-engineers and run effective demos.", ["fde-technical-communication", "fde-demos", "pro-status-updates"], 4),
+      c("Systems fundamentals", "Understand Linux, networking, and performance well enough to debug on site.", ["linux-internals", "linux-networking", "linux-perf", "pro-debugging-method"], 3),
+      c("AI-assisted engineering", "Use the approved assistant for speed while verifying results.", ["ai-workflows", "ai-verification", "ai-reusable-scripts", "ai-measuring-gains"], 4),
+      c("Ownership and risk", "Own outcomes at the customer and communicate risk honestly.", ["pro-ownership", "pro-risk-communication", "pro-decision-making"], 4),
+    ],
+  },
+];

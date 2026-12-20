@@ -1,36 +1,77 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# EngineerOS
 
-## Getting Started
+A personal engineering development platform for a SWE I working in C++ and RTOS, growing toward senior embedded, robotics, AI infrastructure and forward deployed engineering roles. Built to run on 5 to 10 hours a week.
 
-First, run the development server:
+## What is in it
+
+| Area | What it does |
+| --- | --- |
+| Dashboard | Today's focus, streak, XP, week progress, due reviews, heatmap, milestones |
+| Today | A deterministic session for 15, 30, 60 or 120 minutes, plus a busy-day mode |
+| Morning Drill | A short daily path of quiz cards with XP, a daily goal, streaks and Leitner review |
+| Weekly Planner | Drag-and-drop week board, time budget, auto-reschedule, assessment, reflection |
+| Roadmap | 52 weeks across 8 weighted tracks, prerequisite aware, milestones at weeks 13, 26, 39, 52 |
+| Skill Tree | 141 skills, mastery levels 0 to 5 earned from evidence, prerequisite highlighting |
+| Flashcards | SM-2 spaced repetition with Again, Hard, Good and Easy |
+| Projects | 16 portfolio projects plus custom ones, milestones, acceptance criteria, repo links |
+| Poolside Lab | Prompt library and productivity experiments (estimated vs measured savings) |
+| Work Journal | Sanitized impact entries with monthly and quarterly summaries |
+| Career Paths | Competency matrices for 7 roles with a self-assessment readiness indicator |
+| Resources | 47 curated official docs and references with progress tracking |
+| Analytics | Study time, consistency, mastery distribution, retention, assessment trends |
+| Settings | Schedule, track weights, theme, JSON export, account deletion |
+
+Mastery is never granted for reading or watching. Level 2 needs a passed quiz, level 3 a finished exercise, level 4 a finished project or challenge, level 5 written evidence.
+
+Never put proprietary code, internal tickets, credentials or confidential work details into the journal or lab. Describe impact in sanitized terms.
+
+## Stack
+
+Next.js 16 (App Router), TypeScript, Tailwind v4, shadcn/ui on Base UI, Neon Postgres, Drizzle ORM, Auth.js (GitHub OAuth), Recharts, Lucide, Zod, Vitest.
+
+## Local setup
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
+pnpm install
+cp .env.example .env.local      # fill in DATABASE_URL and AUTH_SECRET
+pnpm db:migrate                 # apply drizzle/ migrations
+pnpm db:seed                    # load curriculum, lessons, resources, careers (idempotent)
 pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+With `DEV_LOGIN="true"` in `.env.local` the login page offers a one-click dev account, so GitHub OAuth is optional locally. Dev login is disabled whenever `NODE_ENV=production`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Checks
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+pnpm lint
+pnpm typecheck
+pnpm test               # scheduling, SRS, streak, roadmap, mastery, drill and metric logic
+pnpm content:validate   # lesson content integrity (ids, answers, resource refs, no em dashes)
+pnpm build
+```
 
-## Learn More
+## Database
 
-To learn more about Next.js, take a look at the following resources:
+- Schema: `src/db/schema.ts`. Every user-owned table has a `user_id` foreign key with cascade delete, and every query filters by the signed-in user.
+- Change the schema, then `pnpm db:generate` to write a migration in `drizzle/`, then `pnpm db:migrate`.
+- Curriculum content lives in `src/content/` and is loaded by `pnpm db:seed`. Re-running the seed updates content in place without touching user progress.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Deploy to Vercel
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+1. Create a Neon project and copy the pooled connection string.
+2. Run `pnpm db:migrate` and `pnpm db:seed` against it (set `DATABASE_URL` in your shell or `.env.local`).
+3. Import the GitHub repo in Vercel (framework: Next.js).
+4. Create a GitHub OAuth app at github.com/settings/developers:
+   - Homepage URL: `https://YOUR_DOMAIN`
+   - Callback URL: `https://YOUR_DOMAIN/api/auth/callback/github`
+5. Set environment variables for Production in Vercel: `DATABASE_URL`, `AUTH_SECRET`, `AUTH_GITHUB_ID`, `AUTH_GITHUB_SECRET`. Do not set `DEV_LOGIN`.
+6. Deploy. Sign in with GitHub; the first sign-in provisions your preferences, track weights and project list.
 
-## Deploy on Vercel
+## Weekly content refresh
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+A scheduled Claude cloud task opens a pull request once a week that refreshes lessons and drill questions and re-checks resource links. It never pushes to `main`; review and merge the PR, then run `pnpm db:seed` against production to load the new content.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Data export
+
+Settings, Your data, Export all data downloads every row you own as JSON (`/api/export`).

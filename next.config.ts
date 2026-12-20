@@ -1,9 +1,7 @@
 import type { NextConfig } from "next";
 
+// Every page is per-user and dynamic, so Cache Components / Partial Prefetching are off.
 const nextConfig: NextConfig = {
-  /* config options here */
-  cacheComponents: true,
-  partialPrefetching: true,
   turbopack: {
     rules: {
       "*.css": {
