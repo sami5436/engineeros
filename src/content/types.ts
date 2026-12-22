@@ -122,3 +122,21 @@ export interface CareerPathSeed {
   trackWeights: Record<TrackId, number>;
   competencies: CareerCompetencySeed[]; // 8-12
 }
+
+// ---------- Morning Drill: teach-first units ----------
+// One unit per skill, 3 levels, 4 steps per level. Each step teaches one idea from zero, then checks it.
+export interface DrillStepSeed {
+  // 40 to 110 words of markdown. Teaches exactly one idea. May include one fenced code block (max 12 lines).
+  teach: string;
+  // Answerable from this card plus earlier cards in the unit. `explanation` says why, and why the tempting wrong answer is wrong.
+  question: QuestionSeed;
+}
+
+export interface DrillUnitSeed {
+  skillId: string;
+  // [Basics: assumes zero knowledge, Using it: real APIs, syntax and commands, Deeper: pitfalls, trade-offs, debugging]
+  levels: [DrillStepSeed[], DrillStepSeed[], DrillStepSeed[]];
+}
+
+export const DRILL_LEVEL_NAMES = ["Basics", "Using it", "Deeper"] as const;
+export const DRILL_STEPS_PER_LEVEL = 4;

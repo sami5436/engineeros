@@ -1,28 +1,31 @@
 import "server-only";
-import { and, eq, inArray } from "drizzle-orm";
+import { and, asc, eq, inArray } from "drizzle-orm";
 import { db, schema as s } from "@/db";
-import { NODE_CROWNS, NODE_PASS_RATIO } from "@/lib/core/drill";
-import { getCurriculum, getLessonProgress, getRoadmap } from "@/lib/data";
+import { levelForPasses, levelPassed, NODE_CROWNS } from "@/lib/core/drill";
+import { getCurriculum, getRoadmap } from "@/lib/data";
 
 export interface PathNode {
   skillId: string;
   name: string;
   trackId: string;
   week: number;
-  passes: number;
+  passes: number; // levels passed, 0 to 3
+  level: 1 | 2 | 3 | null; // level up next, null when the unit is complete
   unlocked: boolean;
-  lessonDone: boolean;
 }
 
-/** The drill path follows the user's roadmap order. A node unlocks when the previous node is passed once or its lesson is done. */
+/**
+ * The drill is one fixed path in roadmap order. Each unit has 3 levels done in order;
+ * the next unit opens only when the previous one is complete. No shuffling anywhere.
+ */
 export async function getDrillPath(userId: string) {
-  const [cur, rm, progress] = await Promise.all([getCurriculum(), getRoadmap(userId), getLessonProgress(userId)]);
+  const [cur, rm] = await Promise.all([getCurriculum(), getRoadmap(userId)]);
   const attempts = await db
     .select({ skillId: s.assessmentAttempts.lessonId, correct: s.assessmentAttempts.correct, total: s.assessmentAttempts.total })
     .from(s.assessmentAttempts)
     .where(and(eq(s.assessmentAttempts.userId, userId), eq(s.assessmentAttempts.kind, "drill")));
   const passes = new Map<string, number>();
-  for (const a of attempts) if (a.skillId && a.correct / a.total >= NODE_PASS_RATIO) passes.set(a.skillId, (passes.get(a.skillId) ?? 0) + 1);
+  for (const a of attempts) if (a.skillId && levelPassed(a.correct, a.total)) passes.set(a.skillId, Math.min(NODE_CROWNS, (passes.get(a.skillId) ?? 0) + 1));
 
   const nodes: PathNode[] = [];
   for (const w of rm.roadmap) {
@@ -30,26 +33,42 @@ export async function getDrillPath(userId: string) {
       const k = cur.skillById.get(id);
       if (!k) continue;
       const prev = nodes.at(-1);
-      const lessonDone = progress.get(id)?.status === "done";
+      const p = passes.get(id) ?? 0;
       nodes.push({
         skillId: id,
         name: k.name,
         trackId: k.trackId,
         week: w.week,
-        passes: passes.get(id) ?? 0,
-        lessonDone,
-        unlocked: !prev || prev.passes > 0 || lessonDone || (passes.get(id) ?? 0) > 0 || prev.lessonDone,
+        passes: p,
+        level: levelForPasses(p),
+        unlocked: !prev || (prev.unlocked && prev.passes >= NODE_CROWNS) || p > 0,
       });
     }
   }
-  const current = nodes.find((n) => n.unlocked && n.passes < NODE_CROWNS) ?? nodes.at(-1);
+  const current = nodes.find((n) => n.unlocked && n.passes < NODE_CROWNS) ?? null;
   return { nodes, current, crowns: NODE_CROWNS };
 }
 
-export async function getQuestionsForSkills(skillIds: string[]) {
-  if (skillIds.length === 0) return [];
-  return db
-    .select({ id: s.questions.id, skillId: s.questions.skillId, type: s.questions.type, prompt: s.questions.prompt, code: s.questions.code, options: s.questions.options })
+const cols = { id: s.questions.id, skillId: s.questions.skillId, type: s.questions.type, prompt: s.questions.prompt, code: s.questions.code, options: s.questions.options, teach: s.questions.teach, level: s.questions.level };
+
+/** The 4 steps of one level, in authored order. Skills without drill content fall back to their lesson quiz. */
+export async function getLevelSteps(skillId: string, level: 1 | 2 | 3) {
+  const steps = await db
+    .select(cols)
     .from(s.questions)
-    .where(inArray(s.questions.skillId, skillIds));
+    .where(and(eq(s.questions.skillId, skillId), eq(s.questions.source, "drill"), eq(s.questions.level, level)))
+    .orderBy(asc(s.questions.sortOrder));
+  if (steps.length) return { steps, fallback: false };
+  const quiz = await db
+    .select(cols)
+    .from(s.questions)
+    .where(and(eq(s.questions.skillId, skillId), eq(s.questions.source, "lesson")))
+    .orderBy(asc(s.questions.sortOrder));
+  return { steps: quiz, fallback: true };
+}
+
+/** Drill steps of the given skills, optionally only up to a level (for partially done units). */
+export async function getDrillQuestions(skillIds: string[]) {
+  if (skillIds.length === 0) return [];
+  return db.select(cols).from(s.questions).where(and(inArray(s.questions.skillId, skillIds), eq(s.questions.source, "drill")));
 }

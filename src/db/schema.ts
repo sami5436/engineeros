@@ -17,6 +17,7 @@ import {
 } from "drizzle-orm/pg-core";
 
 // ---------- enums ----------
+export const questionSourceEnum = pgEnum("question_source", ["lesson", "drill"]);
 export const questionTypeEnum = pgEnum("question_type", ["mcq", "truefalse", "fill", "output"]);
 export const lessonStatusEnum = pgEnum("lesson_status", ["not_started", "in_progress", "done"]);
 export const taskKindEnum = pgEnum("task_kind", [
@@ -141,7 +142,15 @@ export const questions = pgTable("questions", {
   answer: text("answer").notNull(),
   explanation: text("explanation").notNull(),
   sortOrder: integer("sort_order").notNull(),
-}, (t) => [index("questions_lesson_idx").on(t.lessonId), index("questions_skill_idx").on(t.skillId)]);
+  // "lesson" = end-of-lesson quiz. "drill" = Morning Drill step: a teach card plus this question, at a level 1 to 3.
+  source: questionSourceEnum("source").notNull().default("lesson"),
+  level: integer("level"),
+  teach: text("teach"),
+}, (t) => [
+  index("questions_lesson_idx").on(t.lessonId),
+  index("questions_skill_idx").on(t.skillId, t.source),
+  check("questions_drill_level", sql`${t.source} = 'lesson' OR (${t.level} BETWEEN 1 AND 3 AND ${t.teach} IS NOT NULL)`),
+]);
 
 export const flashcards = pgTable("flashcards", {
   id: serial("id").primaryKey(),

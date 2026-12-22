@@ -13,7 +13,7 @@
     "db:migrate": "drizzle-kit migrate",
     "db:seed": "tsx scripts/seed.ts",
     "db:studio": "drizzle-kit studio",
-    "content:validate": "tsx scripts/validate-content.ts src/content/lessons/[a-z]*.ts"
+    "content:validate": "tsx scripts/validate-content.ts src/content/lessons/[a-z]*.ts && tsx scripts/validate-drill.ts src/content/drill/[a-z]*.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.10.0",

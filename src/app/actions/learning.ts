@@ -4,7 +4,7 @@ import { and, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { db, schema as s } from "@/db";
-import { XP, drillXp } from "@/lib/core/drill";
+import { XP, drillXp, levelPassed } from "@/lib/core/drill";
 import { isCorrect } from "@/lib/core/grading";
 import { dueAtFor, nextBox } from "@/lib/core/leitner";
 import { nextSkillReviewDays } from "@/lib/core/mastery";
@@ -159,26 +159,51 @@ export async function completeLesson(id: string, minutesSpent: number) {
 
 // ---------- drill ----------
 
-export async function finishDrill(input: z.infer<typeof answers>, nodeSkillId: string | null, seconds: number) {
+export async function finishDrill(
+  input: z.infer<typeof answers>,
+  nodeSkillId: string | null,
+  level: number | null,
+  stepIdsRaw: number[],
+  seconds: number,
+) {
   const userId = await requireUserId();
   const graded = await gradeAll(answers.parse(input));
   if (graded.length === 0) throw new Error("No answers");
   const correct = graded.filter((g) => g.correct).length;
   const xp = drillXp(correct, graded.length);
   await recordAnswers(userId, graded);
+
+  // A level attempt counts only if it is this unit's next level and the steps really are that level's questions.
+  let levelResult: { level: number; correct: number; total: number; passed: boolean } | null = null;
+  const skill = nodeSkillId ? z.string().max(100).parse(nodeSkillId) : null;
+  const stepIds = z.array(z.number().int().positive()).max(20).parse(stepIdsRaw);
+  if (skill && level !== null && stepIds.length) {
+    const lvl = z.number().int().min(1).max(3).parse(level);
+    const prior = await db
+      .select({ correct: s.assessmentAttempts.correct, total: s.assessmentAttempts.total })
+      .from(s.assessmentAttempts)
+      .where(and(eq(s.assessmentAttempts.userId, userId), eq(s.assessmentAttempts.kind, "drill"), eq(s.assessmentAttempts.lessonId, skill)));
+    const passes = prior.filter((a) => levelPassed(a.correct, a.total)).length;
+    const steps = await db.select({ id: s.questions.id, skillId: s.questions.skillId, source: s.questions.source, level: s.questions.level }).from(s.questions).where(inArray(s.questions.id, stepIds));
+    const valid = steps.length === stepIds.length && steps.every((q) => q.skillId === skill && (q.source === "lesson" || q.level === lvl));
+    if (valid && passes + 1 === lvl) {
+      const stepCorrect = graded.filter((g) => stepIds.includes(g.questionId) && g.correct).length;
+      levelResult = { level: lvl, correct: stepCorrect, total: stepIds.length, passed: levelPassed(stepCorrect, stepIds.length) };
+    }
+  }
   await db.insert(s.assessmentAttempts).values({
     userId,
     kind: "drill",
-    lessonId: nodeSkillId ? z.string().max(100).parse(nodeSkillId) : null,
-    correct,
-    total: graded.length,
+    lessonId: levelResult ? skill : null,
+    correct: levelResult?.correct ?? correct,
+    total: levelResult?.total ?? graded.length,
     xp,
   });
   const minutes = Math.max(1, Math.round(z.number().min(0).max(7200).parse(seconds) / 60));
-  await logActivity(userId, { type: "drill", xp, minutes, refId: nodeSkillId ?? undefined, label: `Drill ${correct}/${graded.length}` });
+  await logActivity(userId, { type: "drill", xp, minutes, refId: skill ?? undefined, label: `Drill ${correct}/${graded.length}` });
   await logStudy(userId, { minutes, kind: "drill" });
   revalidatePath("/", "layout");
-  return { correct, total: graded.length, xp };
+  return { correct, total: graded.length, xp, levelResult };
 }
 
 // ---------- flashcards ----------

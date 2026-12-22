@@ -1,4 +1,4 @@
-import { inArray } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { PageHeader } from "@/components/common/ui-bits";
 import { AssessmentClient } from "@/components/planner/assessment-client";
 import { db, schema as s } from "@/db";
@@ -17,7 +17,7 @@ export default async function AssessmentPage({ searchParams }: PageProps<"/plann
   // Milestone weeks test the whole quarter; normal weeks test that week's lessons.
   const skillIds = week.milestone ? rm.roadmap.filter((w) => w.quarter === week.quarter && !w.milestone).flatMap((w) => w.skillIds) : week.skillIds;
   const pool = skillIds.length
-    ? await db.select({ id: s.questions.id, skillId: s.questions.skillId, type: s.questions.type, prompt: s.questions.prompt, code: s.questions.code, options: s.questions.options }).from(s.questions).where(inArray(s.questions.skillId, skillIds))
+    ? await db.select({ id: s.questions.id, skillId: s.questions.skillId, type: s.questions.type, prompt: s.questions.prompt, code: s.questions.code, options: s.questions.options }).from(s.questions).where(and(inArray(s.questions.skillId, skillIds), eq(s.questions.source, "lesson")))
     : [];
   const rand = seededRandom(hashSeed(`${userId}:assessment:${week.week}`));
   const perSkill = week.milestone ? 1 : 4;

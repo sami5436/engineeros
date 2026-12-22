@@ -1,31 +1,39 @@
 "use client";
 
-import { Flame, Loader2, Target, X, Zap } from "lucide-react";
+import { BookOpen, Flame, Loader2, RotateCcw, Target, X, Zap } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
 import { checkAnswer, finishDrill } from "@/app/actions/learning";
+import { Markdown } from "@/components/common/markdown";
 import { type ClientQuestion, type Feedback, QuestionView } from "@/components/learn/question";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { DRILL_LEVEL_NAMES } from "@/content/types";
 import { cn } from "@/lib/utils";
 
+export interface DrillItem {
+  kind: "learn" | "review" | "retry"; // learn: teach card first. review: question first. retry: missed item, card again.
+  teach: string | null;
+  q: ClientQuestion;
+}
+
 interface Props {
-  questions: ClientQuestion[];
+  items: DrillItem[];
   nodeSkillId: string | null;
+  level: 1 | 2 | 3 | null;
+  stepIds: number[];
   title: string;
+  subtitle: string;
   xpToday: number;
   xpGoal: number;
   streak: number;
   streakActiveToday: boolean;
 }
 
-interface QueueItem {
-  q: ClientQuestion;
-  retry: boolean; // missed questions come back once at the end; only first tries are scored
-}
+type Result = Awaited<ReturnType<typeof finishDrill>>;
 
-export function DrillRunner({ questions, nodeSkillId, title, xpToday, xpGoal, streak, streakActiveToday }: Props) {
+export function DrillRunner({ items, nodeSkillId, level, stepIds, title, subtitle, xpToday, xpGoal, streak, streakActiveToday }: Props) {
   const router = useRouter();
   const startedAt = useRef(0);
   useEffect(() => {
@@ -33,46 +41,48 @@ export function DrillRunner({ questions, nodeSkillId, title, xpToday, xpGoal, st
   }, []);
   const [xpAtStart] = useState(xpToday); // props refresh after saving; keep the pre-drill value
   const [streakAtStart] = useState({ streak, streakActiveToday });
-  const [queue, setQueue] = useState<QueueItem[]>(() => questions.map((q) => ({ q, retry: false })));
+  const [queue, setQueue] = useState<DrillItem[]>(items);
   const [pos, setPos] = useState(0);
+  const [phase, setPhase] = useState<"teach" | "question">(() => (items[0] && items[0].kind !== "review" && items[0].teach ? "teach" : "question"));
   const [value, setValue] = useState("");
   const [feedback, setFeedback] = useState<Feedback | null>(null);
-  const [firstTries, setFirstTries] = useState<{ questionId: number; answer: string; correct: boolean }[]>([]);
+  const [showCard, setShowCard] = useState(false);
+  const [firstTries, setFirstTries] = useState<{ questionId: number; answer: string }[]>([]);
   const [combo, setCombo] = useState(0);
-  const [result, setResult] = useState<{ correct: number; total: number; xp: number } | null>(null);
+  const [result, setResult] = useState<Result | null>(null);
   const [checking, startCheck] = useTransition();
   const [finishing, startFinish] = useTransition();
 
   const item = queue[pos];
-  const progress = Math.min(1, firstTries.length / Math.max(1, questions.length));
+  const progress = Math.min(1, (pos + (feedback ? 1 : phase === "question" ? 0.5 : 0)) / Math.max(1, queue.length));
 
   const finish = useCallback(
     (tries: typeof firstTries) =>
       startFinish(async () => {
         try {
           const seconds = Math.round((Date.now() - startedAt.current) / 1000);
-          const r = await finishDrill(tries.map(({ questionId, answer }) => ({ questionId, answer })), nodeSkillId, seconds);
+          const r = await finishDrill(tries, nodeSkillId, level, stepIds, seconds);
           setResult(r);
           router.refresh();
         } catch {
           toast.error("Could not save the drill. Check your connection and try again.");
         }
       }),
-    [nodeSkillId, router],
+    [nodeSkillId, level, stepIds, router],
   );
 
   const inFlight = useRef(false);
   const check = useCallback(() => {
-    if (!item || feedback || !value.trim() || inFlight.current) return;
+    if (!item || phase !== "question" || feedback || !value.trim() || inFlight.current) return;
     inFlight.current = true;
     startCheck(async () => {
       try {
         const fb = await checkAnswer(item.q.id, value);
         setFeedback(fb);
-        if (!item.retry) {
-          setFirstTries((t) => [...t, { questionId: item.q.id, answer: value, correct: fb.correct }]);
+        if (item.kind !== "retry") {
+          setFirstTries((t) => [...t, { questionId: item.q.id, answer: value }]);
           setCombo((c) => (fb.correct ? c + 1 : 0));
-          if (!fb.correct) setQueue((qq) => [...qq, { q: item.q, retry: true }]);
+          if (!fb.correct) setQueue((qq) => [...qq, { ...item, kind: "retry" }]);
         }
       } catch {
         toast.error("Could not check that answer.");
@@ -80,88 +90,60 @@ export function DrillRunner({ questions, nodeSkillId, title, xpToday, xpGoal, st
         inFlight.current = false;
       }
     });
-  }, [item, feedback, value]);
+  }, [item, phase, feedback, value]);
 
   const next = useCallback(() => {
+    if (phase === "teach") {
+      setPhase("question");
+      return;
+    }
     if (!feedback) return;
     setFeedback(null);
     setValue("");
+    setShowCard(false);
     if (pos + 1 >= queue.length) {
       finish(firstTries);
-    } else {
-      setPos((p) => p + 1);
+      return;
     }
-  }, [feedback, pos, queue.length, finish, firstTries]);
+    const n = queue[pos + 1];
+    setPhase(n.kind !== "review" && n.teach ? "teach" : "question");
+    setPos((p) => p + 1);
+  }, [phase, feedback, pos, queue, finish, firstTries]);
 
-  // Keyboard: 1-4 pick an option, Enter checks or continues.
+  // Keyboard: 1-4 pick an option, Enter continues or checks.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (result || !item) return;
-      const target = e.target as HTMLElement;
+      if (result || !item || finishing) return;
       if (e.key === "Enter") {
         e.preventDefault();
-        if (feedback) next();
+        if (phase === "teach" || feedback) next();
         else check();
         return;
       }
-      if (target.tagName === "INPUT" || feedback) return;
+      if ((e.target as HTMLElement).tagName === "INPUT" || feedback || phase === "teach") return;
       const opts = item.q.type === "truefalse" ? ["true", "false"] : (item.q.options ?? []);
       const n = Number(e.key);
       if (n >= 1 && n <= opts.length) setValue(opts[n - 1]);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [item, feedback, next, check, result]);
+  }, [item, phase, feedback, next, check, result, finishing]);
 
-  if (questions.length === 0) {
+  if (items.length === 0) {
     return (
-      <div className="mx-auto max-w-xl py-16 text-center">
-        <p className="text-sm text-muted-foreground">No questions available yet for this drill.</p>
+      <div className="mx-auto max-w-md py-16 text-center">
+        <p className="text-sm font-medium">{nodeSkillId ? "Nothing to practice here yet." : "Nothing is due for review."}</p>
+        <p className="mt-1 text-sm text-muted-foreground">{nodeSkillId ? "This unit has no questions yet." : "Review fills up as you pass levels on the path."}</p>
         <Link href="/drill" className={cn(buttonVariants({ variant: "outline" }), "mt-4")}>Back to path</Link>
       </div>
     );
   }
 
-  if (result) {
-    const pct = Math.round((100 * result.correct) / result.total);
-    const xpNow = xpAtStart + result.xp;
-    const goalHit = xpNow >= xpGoal;
-    return (
-      <div className="mx-auto flex max-w-md flex-col items-center py-10 text-center">
-        <div className="grid size-16 place-items-center rounded-full bg-primary/15">
-          <Zap className="size-7 text-primary" />
-        </div>
-        <h1 className="mt-4 text-xl font-semibold">{pct === 100 ? "Perfect drill" : pct >= 80 ? "Node passed" : "Drill complete"}</h1>
-        <p className="mt-1 text-sm text-muted-foreground">{title}</p>
-        <div className="mt-6 grid w-full grid-cols-3 gap-2">
-          <Tile label="XP earned" value={`+${result.xp}`} />
-          <Tile label="Accuracy" value={`${pct}%`} />
-          <Tile label="Streak" value={`${streakAtStart.streakActiveToday ? streakAtStart.streak : streakAtStart.streak + 1}d`} icon={<Flame className="size-3.5 text-primary" />} />
-        </div>
-        <div className="mt-4 w-full rounded-lg border bg-card p-3 text-left">
-          <div className="mb-1.5 flex items-center justify-between text-xs">
-            <span className="flex items-center gap-1.5 text-muted-foreground"><Target className="size-3.5" /> Daily goal</span>
-            <span className="tabular">{Math.min(xpNow, xpGoal)}/{xpGoal} XP</span>
-          </div>
-          <div className="h-2 overflow-hidden rounded-full bg-muted">
-            <div className="h-full rounded-full bg-primary transition-[width] duration-700" style={{ width: `${Math.min(100, (100 * xpNow) / xpGoal)}%` }} />
-          </div>
-          {goalHit && <p className="mt-2 text-xs text-success">Daily goal reached.</p>}
-        </div>
-        {pct < 80 && nodeSkillId && <p className="mt-4 text-xs text-muted-foreground">80% passes a node. Read the lesson, then try again.</p>}
-        <div className="mt-6 flex w-full gap-2">
-          <Link href="/drill" className={cn(buttonVariants({ variant: "outline" }), "flex-1")}>Path</Link>
-          <Link href="/today" className={cn(buttonVariants(), "flex-1")}>Continue to Today</Link>
-        </div>
-        {nodeSkillId && (
-          <Link href={`/learn/${nodeSkillId}`} className="mt-3 text-xs text-muted-foreground hover:text-foreground">Open the full lesson</Link>
-        )}
-      </div>
-    );
-  }
+  if (result) return <Summary result={result} title={title} xpAtStart={xpAtStart} xpGoal={xpGoal} streakAtStart={streakAtStart} nodeSkillId={nodeSkillId} />;
 
+  const isTeach = phase === "teach";
   return (
-    <div className="mx-auto flex min-h-[calc(100vh-8rem)] max-w-xl flex-col">
+    <div className="mx-auto flex min-h-[calc(100dvh-8rem)] max-w-xl flex-col">
       <div className="flex items-center gap-3">
         <Link href="/drill" aria-label="Quit drill" className={buttonVariants({ variant: "ghost", size: "icon-sm" })}>
           <X />
@@ -169,29 +151,48 @@ export function DrillRunner({ questions, nodeSkillId, title, xpToday, xpGoal, st
         <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-muted" role="progressbar" aria-valuenow={Math.round(progress * 100)} aria-valuemin={0} aria-valuemax={100}>
           <div className="h-full rounded-full bg-primary transition-[width] duration-500" style={{ width: `${progress * 100}%` }} />
         </div>
-        <span className={cn("flex w-12 items-center justify-end gap-1 text-xs tabular", combo >= 3 ? "text-primary" : "text-muted-foreground")}>
+        <span className={cn("flex w-10 items-center justify-end gap-1 text-xs tabular", combo >= 3 ? "text-primary" : "text-muted-foreground")}>
           {combo >= 2 && <><Flame className="size-3.5" />{combo}</>}
         </span>
       </div>
-      <div className="mt-2 text-xs text-muted-foreground">
-        {title}
-        {item?.retry && <span className="ml-2 rounded bg-muted px-1.5 py-0.5">Second try</span>}
+      <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+        <span className="font-medium text-foreground">{title}</span>
+        <span>{subtitle}</span>
+        {item.kind === "review" && <span className="rounded bg-muted px-1.5 py-0.5">Warm-up</span>}
+        {item.kind === "retry" && <span className="rounded bg-muted px-1.5 py-0.5">One more try</span>}
       </div>
 
-      <div className="flex-1 py-8" key={`${pos}-${item?.q.id}`}>
-        {item && (
-          <div className="animate-in fade-in slide-in-from-right-2 duration-200">
-            <QuestionView q={item.q} value={value} onChange={setValue} feedback={feedback} autoFocus />
-          </div>
-        )}
+      <div className="flex-1 py-6 sm:py-8" key={`${pos}-${phase}`}>
+        <div className="animate-in fade-in slide-in-from-right-2 duration-200">
+          {isTeach ? (
+            <div className="rounded-xl border bg-card p-4 sm:p-5">
+              <div className="mb-3 flex items-center gap-1.5 text-xs font-medium text-primary"><BookOpen className="size-3.5" /> {item.kind === "retry" ? "Read it once more" : "New idea"}</div>
+              <Markdown className="text-[15px] leading-relaxed">{item.teach!}</Markdown>
+            </div>
+          ) : (
+            <>
+              <QuestionView q={item.q} value={value} onChange={setValue} feedback={feedback} autoFocus />
+              {feedback && !feedback.correct && item.teach && item.kind === "review" && (
+                <div className="mt-3">
+                  <button onClick={() => setShowCard((v) => !v)} className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground">
+                    <BookOpen className="size-3.5" /> {showCard ? "Hide the card" : "Show the card this came from"}
+                  </button>
+                  {showCard && <Markdown className="mt-2 rounded-lg border bg-card p-3 text-sm">{item.teach}</Markdown>}
+                </div>
+              )}
+            </>
+          )}
+        </div>
       </div>
 
       <div className={cn("sticky bottom-0 -mx-4 border-t px-4 py-3 md:mx-0 md:rounded-lg md:border", feedback ? (feedback.correct ? "bg-success/10" : "bg-destructive/10") : "bg-background")}>
         <div className="flex items-center gap-3">
-          <span className="text-sm font-medium">{feedback ? (feedback.correct ? "Nice." : "Not quite.") : <span className="text-xs font-normal text-muted-foreground">Enter to check · 1-4 to pick</span>}</span>
-          {feedback ? (
+          <span className="text-sm font-medium">
+            {isTeach ? <span className="text-xs font-normal text-muted-foreground">Read it, then continue</span> : feedback ? (feedback.correct ? "Nice." : "Not quite. It comes back once at the end.") : <span className="hidden text-xs font-normal text-muted-foreground sm:inline">Enter to check · 1-4 to pick</span>}
+          </span>
+          {isTeach || feedback ? (
             <Button className="ml-auto min-w-28" onClick={next} disabled={finishing}>
-              {finishing && <Loader2 className="animate-spin" />} {pos + 1 >= queue.length ? "Finish" : "Continue"}
+              {finishing && <Loader2 className="animate-spin" />} {!isTeach && pos + 1 >= queue.length ? "Finish" : "Continue"}
             </Button>
           ) : (
             <Button className="ml-auto min-w-28" onClick={check} disabled={!value.trim() || checking}>
@@ -200,6 +201,53 @@ export function DrillRunner({ questions, nodeSkillId, title, xpToday, xpGoal, st
           )}
         </div>
       </div>
+    </div>
+  );
+}
+
+function Summary({ result, title, xpAtStart, xpGoal, streakAtStart, nodeSkillId }: { result: Result; title: string; xpAtStart: number; xpGoal: number; streakAtStart: { streak: number; streakActiveToday: boolean }; nodeSkillId: string | null }) {
+  const pct = Math.round((100 * result.correct) / result.total);
+  const xpNow = xpAtStart + result.xp;
+  const lr = result.levelResult;
+  const heading = !lr ? "Drill complete" : lr.passed ? (lr.level === 3 ? "Unit complete" : `Level ${lr.level} passed`) : "Not passed yet";
+  const detail = !lr
+    ? title
+    : lr.passed
+      ? lr.level === 3
+        ? `${title} is done. The next unit on your path is open.`
+        : `${title}: ${DRILL_LEVEL_NAMES[lr.level - 1]} done. Next up: Level ${lr.level + 1}, ${DRILL_LEVEL_NAMES[lr.level]}.`
+      : `${lr.correct} of ${lr.total} new steps right on the first try. You need ${Math.ceil(lr.total * 0.75)} to move on. Your place is saved.`;
+  return (
+    <div className="mx-auto flex max-w-md flex-col items-center py-10 text-center">
+      <div className={cn("grid size-16 place-items-center rounded-full", lr && !lr.passed ? "bg-muted" : "bg-primary/15")}>
+        {lr && !lr.passed ? <RotateCcw className="size-7 text-muted-foreground" /> : <Zap className="size-7 text-primary" />}
+      </div>
+      <h1 className="mt-4 text-xl font-semibold">{heading}</h1>
+      <p className="mt-1 text-sm text-muted-foreground">{detail}</p>
+      <div className="mt-6 grid w-full grid-cols-3 gap-2">
+        <Tile label="XP earned" value={`+${result.xp}`} />
+        <Tile label="Accuracy" value={`${pct}%`} />
+        <Tile label="Streak" value={`${streakAtStart.streakActiveToday ? streakAtStart.streak : streakAtStart.streak + 1}d`} icon={<Flame className="size-3.5 text-primary" />} />
+      </div>
+      <div className="mt-4 w-full rounded-lg border bg-card p-3 text-left">
+        <div className="mb-1.5 flex items-center justify-between text-xs">
+          <span className="flex items-center gap-1.5 text-muted-foreground"><Target className="size-3.5" /> Daily goal</span>
+          <span className="tabular">{Math.min(xpNow, xpGoal)}/{xpGoal} XP</span>
+        </div>
+        <div className="h-2 overflow-hidden rounded-full bg-muted">
+          <div className="h-full rounded-full bg-primary transition-[width] duration-700" style={{ width: `${Math.min(100, (100 * xpNow) / xpGoal)}%` }} />
+        </div>
+        {xpNow >= xpGoal && <p className="mt-2 text-xs text-success">Daily goal reached.</p>}
+      </div>
+      <div className="mt-6 flex w-full gap-2">
+        <Link href="/drill" className={cn(buttonVariants({ variant: "outline" }), "flex-1")}>Path</Link>
+        {lr ? (
+          <Link href="/drill/session" className={cn(buttonVariants(), "flex-1")}>{lr.passed ? "Keep going" : "Try again"}</Link>
+        ) : (
+          <Link href="/today" className={cn(buttonVariants(), "flex-1")}>Continue to Today</Link>
+        )}
+      </div>
+      {nodeSkillId && <Link href={`/learn/${nodeSkillId}`} className="mt-3 text-xs text-muted-foreground hover:text-foreground">Open the full lesson</Link>}
     </div>
   );
 }

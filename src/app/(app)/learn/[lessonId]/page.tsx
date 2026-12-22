@@ -24,7 +24,7 @@ export default async function LessonPage({ params }: PageProps<"/learn/[lessonId
   if (!lesson) notFound();
   const [cur, questions, resources, [progress], levels, rm] = await Promise.all([
     getCurriculum(),
-    db.select({ id: s.questions.id, type: s.questions.type, prompt: s.questions.prompt, code: s.questions.code, options: s.questions.options }).from(s.questions).where(eq(s.questions.lessonId, lessonId)).orderBy(asc(s.questions.sortOrder)),
+    db.select({ id: s.questions.id, type: s.questions.type, prompt: s.questions.prompt, code: s.questions.code, options: s.questions.options }).from(s.questions).where(and(eq(s.questions.lessonId, lessonId), eq(s.questions.source, "lesson"))).orderBy(asc(s.questions.sortOrder)),
     db.select({ r: s.resources }).from(s.lessonResources).innerJoin(s.resources, eq(s.resources.id, s.lessonResources.resourceId)).where(eq(s.lessonResources.lessonId, lessonId)),
     db.select().from(s.lessonProgress).where(and(eq(s.lessonProgress.userId, userId), eq(s.lessonProgress.lessonId, lessonId))),
     getSkillLevels(userId),

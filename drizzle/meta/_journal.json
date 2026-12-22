@@ -8,6 +8,13 @@
       "when": 1797798233729,
       "tag": "0000_gray_tomorrow_man",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797800369733,
+      "tag": "0001_yellow_white_queen",
+      "breakpoints": true
     }
   ]
 }

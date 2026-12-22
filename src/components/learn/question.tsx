@@ -38,7 +38,7 @@ export function QuestionView({
 
   return (
     <div className="flex flex-col gap-3">
-      <p className="text-[15px] font-medium leading-snug">{q.prompt}</p>
+      <p className="text-[15px] font-medium leading-snug">{withInlineCode(q.prompt)}</p>
       {q.code && (
         <pre className="overflow-x-auto rounded-md border bg-muted px-3 py-2.5 font-mono text-[12.5px] leading-relaxed">
           <code>{q.code}</code>
@@ -99,9 +99,20 @@ export function QuestionView({
               </>
             )}
           </div>
-          <p className="text-muted-foreground">{feedback.explanation}</p>
+          <p className="text-muted-foreground">{withInlineCode(feedback.explanation)}</p>
         </div>
       )}
     </div>
+  );
+}
+
+/** Renders `code` spans in plain prompt text. */
+function withInlineCode(text: string) {
+  return text.split(/(`[^`]+`)/g).map((part, i) =>
+    part.startsWith("`") && part.endsWith("`") && part.length > 2 ? (
+      <code key={i} className="rounded bg-muted px-1 py-0.5 font-mono text-[0.9em]">{part.slice(1, -1)}</code>
+    ) : (
+      part
+    ),
   );
 }

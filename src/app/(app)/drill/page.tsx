@@ -2,6 +2,7 @@ import { Check, Flame, Lock, RotateCcw, Star, Target, Zap } from "lucide-react";
 import Link from "next/link";
 import { Bar, PageHeader } from "@/components/common/ui-bits";
 import { buttonVariants } from "@/components/ui/button";
+import { DRILL_LEVEL_NAMES } from "@/content/types";
 import { getCurriculum, getDrillDoneToday, getPrefs, getStreak, getToday, getXpForDate } from "@/lib/data";
 import { getDrillPath } from "@/lib/drill-path";
 import { requireUserId } from "@/lib/session";
@@ -26,11 +27,11 @@ export default async function DrillPage() {
   const weeks = [...byWeek.entries()].sort((a, b) => a[0] - b[0]);
   const visible = weeks.filter(([w]) => w <= currentWeek + 2);
   const later = weeks.filter(([w]) => w > currentWeek + 2);
-  const passedNodes = nodes.filter((n) => n.passes > 0).length;
+  const doneUnits = nodes.filter((n) => n.passes >= crowns).length;
 
   return (
     <div className="mx-auto max-w-2xl">
-      <PageHeader title="Morning Drill" description="Five minutes of questions every morning. New material from your path, plus spaced review of what you've seen." />
+      <PageHeader title="Morning Drill" description="One path, in order. Each morning: a short warm-up of things you have seen, then one level of the next unit, taught from zero one idea at a time. Get 3 of 4 right to move on." />
 
       <div className="mb-6 grid grid-cols-3 gap-2">
         <div className="rounded-lg border bg-card p-3">
@@ -44,15 +45,23 @@ export default async function DrillPage() {
           <Bar value={xp} max={prefs.dailyXpGoal} className="mt-1.5" />
         </div>
         <div className="rounded-lg border bg-card p-3">
-          <div className="flex items-center gap-1.5 text-xs text-muted-foreground"><Star className="size-3.5" /> Nodes passed</div>
-          <div className="mt-1 text-xl font-semibold tabular">{passedNodes}<span className="text-sm font-normal text-muted-foreground">/{nodes.length}</span></div>
+          <div className="flex items-center gap-1.5 text-xs text-muted-foreground"><Star className="size-3.5" /> Units done</div>
+          <div className="mt-1 text-xl font-semibold tabular">{doneUnits}<span className="text-sm font-normal text-muted-foreground">/{nodes.length}</span></div>
         </div>
       </div>
 
       <div className="mb-8 flex flex-wrap gap-2">
-        <Link href="/drill/session" className={cn(buttonVariants({ size: "lg" }), "px-4")}>
-          <Zap /> {drillDone ? "Another round" : "Start today's drill"}
-        </Link>
+        {current?.level ? (
+          <Link href="/drill/session" className={cn(buttonVariants({ size: "lg" }), "h-auto min-h-10 px-4 py-2 text-left")}>
+            <Zap />
+            <span className="flex flex-col">
+              <span>{drillDone ? "Keep going" : "Start today's drill"}</span>
+              <span className="text-[11px] font-normal opacity-80">{current.name} · Level {current.level}: {DRILL_LEVEL_NAMES[current.level - 1]}</span>
+            </span>
+          </Link>
+        ) : (
+          <p className="text-sm text-muted-foreground">You have finished the whole path. Review keeps it fresh.</p>
+        )}
         <Link href="/drill/session?mode=review" className={buttonVariants({ variant: "outline", size: "lg" })}>
           <RotateCcw /> Review only
         </Link>
@@ -87,11 +96,11 @@ export default async function DrillPage() {
                       </span>
                       <div className="min-w-0">
                         <div className={cn("truncate text-sm", isCurrent && "font-medium")}>{n.name}</div>
-                        <div className="flex items-center gap-0.5" aria-label={`${Math.min(n.passes, crowns)} of ${crowns} passes`}>
+                        <div className="flex items-center gap-0.5" aria-label={`${Math.min(n.passes, crowns)} of ${crowns} levels passed`}>
                           {Array.from({ length: crowns }, (_, k) => (
                             <Star key={k} className={cn("size-3", k < n.passes ? "fill-primary text-primary" : "text-muted-foreground/40")} />
                           ))}
-                          {isCurrent && <span className="ml-2 text-[11px] text-primary">Up next</span>}
+                          {isCurrent && n.level && <span className="ml-2 text-[11px] text-primary">Up next: {DRILL_LEVEL_NAMES[n.level - 1]}</span>}
                         </div>
                       </div>
                     </div>
@@ -108,7 +117,7 @@ export default async function DrillPage() {
         })}
         {later.length > 0 && (
           <section className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">
-            {later.length} more units ahead, through week {later.at(-1)![0]}. They unlock as you pass nodes or finish lessons.
+            {later.length} more units ahead, through week {later.at(-1)![0]}. They open one at a time as you finish each unit.
           </section>
         )}
       </div>

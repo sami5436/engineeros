@@ -16,7 +16,7 @@ export function PageHeader({ title, description, actions }: { title: string; des
 
 export function Panel({ title, action, className, children, bodyClassName }: { title?: React.ReactNode; action?: React.ReactNode; className?: string; bodyClassName?: string; children: React.ReactNode }) {
   return (
-    <section className={cn("rounded-lg border bg-card", className)}>
+    <section className={cn("min-w-0 rounded-lg border bg-card", className)}>
       {(title || action) && (
         <div className="flex h-10 items-center justify-between gap-2 border-b px-3.5">
           <h2 className="truncate text-[13px] font-medium">{title}</h2>

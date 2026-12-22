@@ -137,7 +137,7 @@ export default async function Dashboard() {
             </div>
           </div>
           <Link href="/drill/session" className={cn(buttonVariants({ variant: plan.drillDone ? "outline" : "default" }), "mt-3 w-full")}>
-            {plan.drillDone ? "Another round" : "Start drill (5 min)"}
+            {plan.drillDone ? "Keep going" : "Start today's drill"}
           </Link>
         </Panel>
       </div>
