@@ -58,7 +58,7 @@ export default async function FlashcardsPage() {
           ) : (
             <ul className="flex flex-col gap-1.5 text-sm">
               {cur.tracks.filter((t) => byTrack.get(t.id)).map((t) => (
-                <li key={t.id} className="flex items-center justify-between gap-2"><span className="flex items-center gap-1.5 truncate"><TrackDot color={t.color} />{t.name}</span><span className="text-xs text-muted-foreground tabular">{byTrack.get(t.id)}</span></li>
+                <li key={t.id} className="flex items-center justify-between gap-2"><span className="flex min-w-0 items-center gap-1.5"><TrackDot color={t.color} /><span className="truncate">{t.name}</span></span><span className="text-xs text-muted-foreground tabular">{byTrack.get(t.id)}</span></li>
               ))}
               {byTrack.get("custom") && <li className="flex justify-between"><span>Your cards</span><span className="text-xs text-muted-foreground tabular">{byTrack.get("custom")}</span></li>}
             </ul>

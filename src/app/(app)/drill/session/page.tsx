@@ -1,52 +1,78 @@
-import { and, eq } from "drizzle-orm";
-import { DrillRunner } from "@/components/drill/drill-runner";
+import { eq } from "drizzle-orm";
+import { DrillRunner, type DrillItem } from "@/components/drill/drill-runner";
+import { DRILL_LEVEL_NAMES } from "@/content/types";
 import { db, schema as s } from "@/db";
-import { buildDrill, hashSeed } from "@/lib/core/drill";
+import { hashSeed, pickReview, seededRandom, shuffle, WARMUP_SIZE } from "@/lib/core/drill";
 import { getPrefs, getStreak, getToday, getXpForDate } from "@/lib/data";
-import { getDrillPath, getQuestionsForSkills } from "@/lib/drill-path";
+import { getDrillPath, getDrillQuestions, getLevelSteps } from "@/lib/drill-path";
 import { requireUserId } from "@/lib/session";
 
 export const metadata = { title: "Drill" };
 
+type Row = Awaited<ReturnType<typeof getDrillQuestions>>[number];
+
+// Option order is fixed per question (same every time), so the answer is not always first.
+function toItem(q: Row, kind: DrillItem["kind"]): DrillItem {
+  const options = q.options && q.type !== "truefalse" ? shuffle(q.options, seededRandom(hashSeed(`opt:${q.id}`))) : q.options;
+  return { kind, teach: q.teach, q: { id: q.id, type: q.type, prompt: q.prompt, code: q.code, options } };
+}
+
 export default async function DrillSessionPage({ searchParams }: PageProps<"/drill/session">) {
   const userId = await requireUserId();
   const sp = await searchParams;
-  const mode = sp.mode === "review" ? "review" : "path";
+  const reviewOnly = sp.mode === "review";
   const { nodes, current } = await getDrillPath(userId);
   const requested = typeof sp.skill === "string" ? nodes.find((n) => n.skillId === sp.skill && n.unlocked) : undefined;
-  const node = mode === "review" ? undefined : (requested ?? current);
+  const node = reviewOnly ? null : (requested ?? current);
+  const idx = node ? nodes.indexOf(node) : nodes.length;
 
-  // Review pool: skills already practiced or learned, then nearby path skills to fill a short drill.
   const states = await db.select().from(s.userQuestionState).where(eq(s.userQuestionState.userId, userId));
-  const stateMap = new Map(states.map((st) => [st.questionId, st]));
-  const idx = node ? nodes.indexOf(node) : nodes.findIndex((n) => n === current);
-  const practiced = nodes.filter((n) => n.passes > 0 || n.lessonDone).map((n) => n.skillId);
-  const nearby = nodes.slice(Math.max(0, idx - 3), idx + 2).map((n) => n.skillId);
-  const pool = await getQuestionsForSkills([...new Set([...practiced, ...nearby, ...(node ? [node.skillId] : [])])]);
-  const practicedQs = pool.filter((q) => stateMap.has(q.id) || practiced.includes(q.skillId));
-  const nodeQs = node ? pool.filter((q) => q.skillId === node.skillId) : [];
+  const state = new Map(states.map((st) => [st.questionId, { questionId: st.questionId, box: st.box, dueAt: st.dueAt, wrongCount: st.wrongCount }]));
+
+  // Review pool: levels already passed, on this unit and every unit before it.
+  const done = nodes.slice(0, idx + 1).filter((n) => n.passes > 0);
+  const passedBy = new Map(done.map((n) => [n.skillId, n.passes]));
+  const reviewPool = (await getDrillQuestions(done.map((n) => n.skillId))).filter((q) => (q.level ?? 0) <= (passedBy.get(q.skillId) ?? 0));
+
+  let items: DrillItem[] = [];
+  let stepIds: number[] = [];
+  let level: 1 | 2 | 3 | null = null;
+  let title = "Spaced review";
+  let subtitle = "Questions you have seen before, weakest first.";
+
+  if (reviewOnly) {
+    const ids = pickReview(reviewPool, state, new Date(), 10);
+    const byId = new Map(reviewPool.map((q) => [q.id, q]));
+    items = ids.map((id) => toItem(byId.get(id)!, "review"));
+  } else if (node) {
+    title = node.name;
+    if (node.level) {
+      level = node.level;
+      const { steps, fallback } = await getLevelSteps(node.skillId, node.level);
+      stepIds = steps.map((q) => q.id);
+      subtitle = `Level ${node.level} of 3: ${DRILL_LEVEL_NAMES[node.level - 1]}${fallback ? " (quiz questions until this unit's teaching cards are written)" : ""}`;
+      const warm = pickReview(reviewPool, state, new Date(), WARMUP_SIZE, new Set(stepIds));
+      const byId = new Map(reviewPool.map((q) => [q.id, q]));
+      items = [...warm.map((id) => toItem(byId.get(id)!, "review")), ...steps.map((q) => toItem(q, "learn"))];
+    } else {
+      // Completed unit: replay all three levels in order as practice. Not recorded as a level attempt.
+      const all = (await getDrillQuestions([node.skillId])).sort((a, b) => (a.level ?? 0) - (b.level ?? 0) || a.id - b.id);
+      items = all.map((q) => toItem(q, "learn"));
+      subtitle = "Practice: you have finished this unit.";
+    }
+  }
 
   const [today, prefs, streak] = await Promise.all([getToday(userId), getPrefs(userId), getStreak(userId)]);
-  const attemptsToday = await db
-    .select({ id: s.activityLog.id })
-    .from(s.activityLog)
-    .where(and(eq(s.activityLog.userId, userId), eq(s.activityLog.date, today), eq(s.activityLog.type, "drill")));
-  const ids = buildDrill({
-    nodeQuestions: nodeQs,
-    reviewPool: practicedQs.length >= 4 ? practicedQs : pool,
-    state: new Map(states.map((st) => [st.questionId, { questionId: st.questionId, box: st.box, dueAt: st.dueAt, wrongCount: st.wrongCount }])),
-    now: new Date(),
-    seed: hashSeed(`${userId}:${today}:${node?.skillId ?? "review"}:${attemptsToday.length}`),
-  });
-  const byId = new Map(pool.map((q) => [q.id, q]));
-  const questions = ids.map((id) => byId.get(id)!).filter(Boolean);
   const xpToday = await getXpForDate(userId, today);
 
   return (
     <DrillRunner
-      questions={questions.map(({ id, type, prompt, code, options }) => ({ id, type, prompt, code, options }))}
+      items={items}
       nodeSkillId={node?.skillId ?? null}
-      title={node ? node.name : "Spaced review"}
+      level={level}
+      stepIds={stepIds}
+      title={title}
+      subtitle={subtitle}
       xpToday={xpToday}
       xpGoal={prefs.dailyXpGoal}
       streak={streak.current}

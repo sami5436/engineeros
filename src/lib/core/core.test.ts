@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { skills } from "@/content/skills";
 import { tracks } from "@/content/tracks";
 import { addDays, diffDays, mondayOf, todayIn, weekday } from "./dates";
-import { buildDrill, drillXp, hashSeed } from "./drill";
+import { levelForPasses, levelPassed, pickReview } from "./drill";
 import { isCorrect } from "./grading";
 import { dueAtFor, nextBox } from "./leitner";
 import { earnedLevel, validateSelfAssessment } from "./mastery";
@@ -247,26 +247,30 @@ describe("weekly planner", () => {
   });
 });
 
-describe("drill builder", () => {
-  const node = Array.from({ length: 6 }, (_, i) => ({ id: i + 1, skillId: "n" }));
-  const pool = Array.from({ length: 10 }, (_, i) => ({ id: 100 + i, skillId: "r" }));
+describe("drill path", () => {
   const now = new Date("2026-01-10T00:00:00Z");
-  const state = new Map(pool.slice(0, 4).map((q) => [q.id, { questionId: q.id, box: 1, dueAt: new Date("2026-01-09T00:00:00Z"), wrongCount: 0 }]));
-  it("mixes node questions with due reviews, deterministic per seed", () => {
-    const a = buildDrill({ nodeQuestions: node, reviewPool: pool, state, now, seed: hashSeed("u:2026-01-10") });
-    const b = buildDrill({ nodeQuestions: node, reviewPool: pool, state, now, seed: hashSeed("u:2026-01-10") });
-    expect(a).toEqual(b);
-    expect(a).toHaveLength(8);
-    expect(new Set(a).size).toBe(8);
-    expect(a.filter((id) => id < 100)).toHaveLength(5);
-    expect(a.filter((id) => id >= 100 && id < 104).length).toBe(3);
+  const day = 86_400_000;
+  it("moves through levels 1 to 3 in order, then completes", () => {
+    expect([0, 1, 2, 3, 7].map(levelForPasses)).toEqual([1, 2, 3, null, null]);
   });
-  it("scores xp", () => {
-    expect(drillXp(8, 8)).toBe(26);
-    expect(drillXp(4, 8)).toBe(13);
+  it("passes a 4-step level at 3 correct, not 2", () => {
+    expect(levelPassed(3, 4)).toBe(true);
+    expect(levelPassed(2, 4)).toBe(false);
+    expect(levelPassed(0, 0)).toBe(false);
+  });
+  it("picks due review in a fixed order: weakest box, most overdue, then id", () => {
+    const pool = [1, 2, 3, 4, 5].map((id) => ({ id, skillId: "s" }));
+    const state = new Map([
+      [1, { questionId: 1, box: 2, dueAt: new Date(now.getTime() - day), wrongCount: 0 }],
+      [2, { questionId: 2, box: 0, dueAt: new Date(now.getTime() - day), wrongCount: 1 }],
+      [3, { questionId: 3, box: 0, dueAt: new Date(now.getTime() - 3 * day), wrongCount: 0 }],
+      [4, { questionId: 4, box: 1, dueAt: new Date(now.getTime() + day), wrongCount: 0 }],
+    ]);
+    expect(pickReview(pool, state, now, 3)).toEqual([3, 2, 1]);
+    expect(pickReview(pool, state, now, 3)).toEqual(pickReview(pool, state, now, 3));
+    expect(pickReview(pool, state, now, 3, new Set([3]))).toEqual([2, 1]);
   });
 });
-
 describe("metrics", () => {
   it("separates measured from estimated savings and includes verification time", () => {
     expect(experimentSavings({ baselineMinutes: 60, baselineKind: "measured", aiMinutes: 20, verificationMinutes: 10 })).toEqual({ aiTotal: 30, saved: 30, pct: 0.5 });

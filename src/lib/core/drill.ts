@@ -1,4 +1,4 @@
-// Builds a short daily drill: a few questions from the current path node plus spaced review.
+// Morning Drill logic: a fixed path of units, 3 levels each, with a short spaced-review warm-up.
 
 export interface DrillQuestion {
   id: number;
@@ -11,8 +11,6 @@ export interface DrillState {
   dueAt: Date;
   wrongCount: number;
 }
-
-export const DRILL_SIZE = 8;
 
 /** Mulberry32: tiny seeded PRNG so a day's drill is stable across reloads. */
 export function seededRandom(seed: number) {
@@ -41,35 +39,32 @@ export function shuffle<T>(items: T[], rand: () => number): T[] {
   return a;
 }
 
-export function buildDrill(opts: {
-  nodeQuestions: DrillQuestion[]; // questions for the path node being practiced
-  reviewPool: DrillQuestion[]; // questions from skills already practiced
-  state: Map<number, DrillState>;
-  now: Date;
-  seed: number;
-  size?: number;
-}): number[] {
-  const size = opts.size ?? DRILL_SIZE;
-  const rand = seededRandom(opts.seed);
-  const node = shuffle(opts.nodeQuestions, rand).slice(0, Math.min(5, size));
-  const chosen = new Set(node.map((q) => q.id));
-
-  const due = opts.reviewPool
-    .filter((q) => !chosen.has(q.id))
-    .map((q) => ({ q, s: opts.state.get(q.id) }))
-    .filter(({ s }) => s && s.dueAt <= opts.now)
-    .sort((a, b) => a.s!.box - b.s!.box || b.s!.wrongCount - a.s!.wrongCount || a.s!.dueAt.getTime() - b.s!.dueAt.getTime());
-  const review = due.slice(0, size - node.length).map(({ q }) => q);
-  review.forEach((q) => chosen.add(q.id));
-
-  // Top up from the node (or anything unseen) if review was thin.
-  const extra = shuffle(
-    [...opts.nodeQuestions, ...opts.reviewPool].filter((q) => !chosen.has(q.id)),
-    rand,
-  ).slice(0, size - node.length - review.length);
-
-  return shuffle([...node, ...review, ...extra], rand).map((q) => q.id);
+/** The level a unit is on: passes 0, 1, 2 mean levels 1, 2, 3. Null once all 3 are passed. */
+export function levelForPasses(passes: number): 1 | 2 | 3 | null {
+  if (passes >= NODE_CROWNS) return null;
+  return (Math.max(0, passes) + 1) as 1 | 2 | 3;
 }
+
+/** A level is passed with at least 75% of its steps right on the first try (3 of 4). */
+export function levelPassed(correct: number, total: number): boolean {
+  return total > 0 && correct >= Math.ceil(total * NODE_PASS_RATIO);
+}
+
+/**
+ * Due review items in a fixed order: weakest box first, then the longest overdue, then id.
+ * Nothing random, so the same state always gives the same warm-up.
+ */
+export function pickReview(pool: DrillQuestion[], state: Map<number, DrillState>, now: Date, max: number, exclude: Set<number> = new Set()): number[] {
+  return pool
+    .filter((q) => !exclude.has(q.id))
+    .map((q) => ({ q, s: state.get(q.id) }))
+    .filter((x): x is { q: DrillQuestion; s: DrillState } => Boolean(x.s && x.s.dueAt <= now))
+    .sort((a, b) => a.s.box - b.s.box || a.s.dueAt.getTime() - b.s.dueAt.getTime() || a.q.id - b.q.id)
+    .slice(0, max)
+    .map((x) => x.q.id);
+}
+
+export const WARMUP_SIZE = 3;
 
 export const XP = {
   perCorrect: 2,
@@ -88,6 +83,5 @@ export function drillXp(correct: number, total: number): number {
   return correct * XP.perCorrect + XP.drillComplete + (correct === total && total > 0 ? XP.perfectBonus : 0);
 }
 
-/** A node on the path counts as passed at 80%+. */
-export const NODE_PASS_RATIO = 0.8;
-export const NODE_CROWNS = 3; // passes needed to "complete" a node
+export const NODE_PASS_RATIO = 0.75;
+export const NODE_CROWNS = 3; // levels per unit

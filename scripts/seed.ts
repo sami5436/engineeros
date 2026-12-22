@@ -8,6 +8,7 @@ import { eq, inArray, isNull, notInArray, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/neon-http";
 import * as schema from "../src/db/schema";
 import { careerPaths } from "../src/content/careers";
+import { allDrillUnits } from "../src/content/drill";
 import { allLessons } from "../src/content/lessons";
 import { promptTemplates } from "../src/content/prompts";
 import { resources } from "../src/content/resources";
@@ -67,23 +68,40 @@ async function main() {
   await db.insert(schema.lessonResources).values(allLessons.flatMap((l) => [...new Set(l.resourceIds)].map((r) => ({ lessonId: l.skillId, resourceId: r }))));
 
   console.log("questions");
-  // Upsert by (lesson, sortOrder) so user question history survives content edits.
-  const existing = await db.select({ id: schema.questions.id, lessonId: schema.questions.lessonId, sortOrder: schema.questions.sortOrder }).from(schema.questions);
-  const key = (lessonId: string, i: number) => `${lessonId}#${i}`;
-  const existingByKey = new Map(existing.map((q) => [key(q.lessonId, q.sortOrder), q.id]));
-  const keep: number[] = [];
+  // Upsert by (lesson, source, level, sortOrder) so user question history survives content edits.
+  const existing = await db
+    .select({ id: schema.questions.id, lessonId: schema.questions.lessonId, source: schema.questions.source, level: schema.questions.level, sortOrder: schema.questions.sortOrder })
+    .from(schema.questions);
+  const key = (lessonId: string, source: string, level: number | null, i: number) => `${lessonId}#${source}#${level ?? 0}#${i}`;
+  const existingByKey = new Map(existing.map((q) => [key(q.lessonId, q.source, q.level, q.sortOrder), q.id]));
+  type QRow = typeof schema.questions.$inferInsert;
+  const rows: QRow[] = [];
   for (const l of allLessons) {
     for (const [i, q] of l.questions.entries()) {
-      const row = { lessonId: l.skillId, skillId: l.skillId, type: q.type, prompt: q.prompt, code: q.code ?? null, options: q.options ?? null, answer: q.answer, explanation: q.explanation, sortOrder: i };
-      const id = existingByKey.get(key(l.skillId, i));
-      if (id) {
-        await db.update(schema.questions).set(row).where(eq(schema.questions.id, id));
-        keep.push(id);
-      } else {
-        const [ins] = await db.insert(schema.questions).values(row).returning({ id: schema.questions.id });
-        keep.push(ins.id);
-      }
+      rows.push({ lessonId: l.skillId, skillId: l.skillId, type: q.type, prompt: q.prompt, code: q.code ?? null, options: q.options ?? null, answer: q.answer, explanation: q.explanation, sortOrder: i, source: "lesson", level: null, teach: null });
     }
+  }
+  for (const u of allDrillUnits) {
+    u.levels.forEach((steps, li) =>
+      steps.forEach((st, i) => {
+        const q = st.question;
+        rows.push({ lessonId: u.skillId, skillId: u.skillId, type: q.type, prompt: q.prompt, code: q.code ?? null, options: q.options ?? null, answer: q.answer, explanation: q.explanation, sortOrder: i, source: "drill", level: li + 1, teach: st.teach });
+      }),
+    );
+  }
+  const keep: number[] = [];
+  const updates = rows.flatMap((r) => {
+    const id = existingByKey.get(key(r.lessonId, r.source!, r.level ?? null, r.sortOrder));
+    return id ? [{ id, r }] : [];
+  });
+  for (const c of chunk(updates, 100)) {
+    await db.batch(c.map(({ id, r }) => db.update(schema.questions).set(r).where(eq(schema.questions.id, id))) as [never, ...never[]]);
+    keep.push(...c.map((u) => u.id));
+  }
+  const inserts = rows.filter((r) => !existingByKey.has(key(r.lessonId, r.source!, r.level ?? null, r.sortOrder)));
+  for (const c of chunk(inserts, 200)) {
+    const ins = await db.insert(schema.questions).values(c).returning({ id: schema.questions.id });
+    keep.push(...ins.map((x) => x.id));
   }
   if (keep.length) await db.delete(schema.questions).where(notInArray(schema.questions.id, keep));
 
@@ -137,7 +155,7 @@ async function main() {
 
   const counts = await db.execute(sql`select
     (select count(*) from skills) as skills, (select count(*) from lessons) as lessons,
-    (select count(*) from questions) as questions, (select count(*) from flashcards where user_id is null) as flashcards,
+    (select count(*) from questions where source = 'lesson') as questions, (select count(*) from questions where source = 'drill') as drill_steps, (select count(*) from flashcards where user_id is null) as flashcards,
     (select count(*) from resources) as resources, (select count(*) from career_paths) as careers,
     (select count(*) from prompt_templates where user_id is null) as prompts`);
   console.log(counts.rows[0]);
