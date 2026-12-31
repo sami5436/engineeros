@@ -61,7 +61,7 @@ export function planDay(input: DayPlanInput): AgendaItem[] {
   };
 
   if (!input.drillDoneToday) {
-    add({ kind: "drill", title: "Morning drill", minutes: DRILL_MINUTES, reason: "Daily warm-up: new questions plus spaced review." });
+    add({ kind: "drill", title: "Morning drill", minutes: DRILL_MINUTES, reason: "Four small ideas, with a quick check after each." });
   }
 
   if (input.dueFlashcards > 0 && left > 0) {

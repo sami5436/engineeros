@@ -8,6 +8,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { db, schema as s } from "@/db";
 import { addDays, mondayOf } from "@/lib/core/dates";
 import { hashSeed } from "@/lib/core/drill";
+import { DRILL_LEVEL_NAMES } from "@/content/types";
 import { MASTERY_LEVELS } from "@/lib/core/mastery";
 import { MILESTONE_WEEKS, projectedFinish } from "@/lib/core/roadmap";
 import { getCareerMatrix, getPrimaryCareer } from "@/lib/career";
@@ -24,6 +25,7 @@ import {
   getXpForDate,
   weekLessons,
 } from "@/lib/data";
+import { getDrillPath } from "@/lib/drill-path";
 import { requireUserId } from "@/lib/session";
 import { getTodayPlan } from "@/lib/today";
 import { cn } from "@/lib/utils";
@@ -37,7 +39,7 @@ export default async function Dashboard() {
   const plan = await getTodayPlan(userId);
   const { today } = plan;
   const monday = mondayOf(today);
-  const [cur, prefs, streak, rm, levels, pace, minutesByDate, xpToday, activity, weekTasks, career, weeklyPlan, projects] = await Promise.all([
+  const [cur, prefs, streak, rm, levels, pace, minutesByDate, xpToday, activity, weekTasks, career, weeklyPlan, projects, { current: drill }] = await Promise.all([
     getCurriculum(),
     getPrefs(userId),
     getStreak(userId),
@@ -51,6 +53,7 @@ export default async function Dashboard() {
     getPrefs(userId).then((p) => getPrimaryCareer(p.careerPathId)),
     db.select().from(s.weeklyPlans).where(and(eq(s.weeklyPlans.userId, userId), eq(s.weeklyPlans.weekStart, monday))).then((r) => r[0]),
     db.select().from(s.projects).where(and(eq(s.projects.userId, userId), eq(s.projects.status, "in_progress"))).orderBy(desc(s.projects.startedAt)).limit(3),
+    getDrillPath(userId),
   ]);
 
   const totalLessons = cur.lessons.length;
@@ -66,9 +69,9 @@ export default async function Dashboard() {
   const nextMilestone = [...MILESTONE_WEEKS].find((w) => w > (rm.current?.week ?? 0));
   const weeksToMilestone = nextMilestone && rm.current ? nextMilestone - rm.current.week : null;
 
-  // Daily challenge: deterministic pick from current or completed lessons' advanced challenges.
-  const challengePool = [...(rm.current?.skillIds ?? []), ...rm.done];
-  const challengeSkill = challengePool.length ? challengePool[hashSeed(`${userId}:${today}`) % challengePool.length] : cur.lessons[0]?.skillId;
+  // Daily challenge: deterministic pick from finished lessons only, since these are advanced tasks.
+  const challengePool = [...rm.done];
+  const challengeSkill = challengePool.length ? challengePool[hashSeed(`${userId}:${today}`) % challengePool.length] : undefined;
   const [challenge] = challengeSkill
     ? await db.select({ id: s.lessons.id, title: s.lessons.title, advancedChallenge: s.lessons.advancedChallenge }).from(s.lessons).where(eq(s.lessons.id, challengeSkill))
     : [];
@@ -93,14 +96,40 @@ export default async function Dashboard() {
             )}
           </p>
         </div>
-        <Link href="/today" className={cn(buttonVariants({ size: "lg" }), "px-4")}>
+        <Link href="/today" className={cn(buttonVariants({ size: "lg", variant: plan.drillDone ? "default" : "outline" }), "px-4")}>
           Start learning session <ArrowRight />
         </Link>
       </div>
 
       {/* Focus row */}
       <div className="grid gap-4 lg:grid-cols-3">
-        <Panel title="Today's focus" className="lg:col-span-2" action={<Link href="/today" className="text-xs text-muted-foreground hover:text-foreground">{plan.sessionMinutes} min plan</Link>} bodyClassName="p-0">
+        <Panel title="Morning drill" className="lg:col-span-2" action={<Zap className="size-3.5 text-primary" />}>
+          {drill?.level && (
+            <div className="mb-4">
+              <div className="text-xs text-muted-foreground">Level {drill.level} of 3: {DRILL_LEVEL_NAMES[drill.level - 1]}</div>
+              <div className="mt-0.5 text-xl font-semibold tracking-tight">{drill.name}</div>
+            </div>
+          )}
+          <div className="flex items-center gap-3">
+            <div className="relative grid size-16 shrink-0 place-items-center">
+              <svg viewBox="0 0 36 36" className="absolute inset-0 -rotate-90">
+                <circle cx="18" cy="18" r="15.5" fill="none" className="stroke-muted" strokeWidth="3" />
+                <circle cx="18" cy="18" r="15.5" fill="none" className="stroke-primary transition-all" strokeWidth="3" strokeLinecap="round" strokeDasharray={`${goalPct * 0.974} 100`} />
+              </svg>
+              <span className="text-sm font-semibold tabular">{goalPct}%</span>
+            </div>
+            <div className="text-sm">
+              <div className="flex items-center gap-1.5"><Flame className="size-4 text-primary" /><span className="font-semibold tabular">{streak.current}</span> day streak</div>
+              <div className="text-xs text-muted-foreground tabular">{xpToday}/{prefs.dailyXpGoal} XP today</div>
+              {!streak.activeToday && streak.current > 0 && <div className="text-xs text-primary">Practice today to keep it.</div>}
+            </div>
+          </div>
+          <Link href="/drill/session" className={cn(buttonVariants({ variant: plan.drillDone ? "outline" : "default" }), "mt-3 w-full")}>
+            {plan.drillDone ? "Keep going" : "Start today's lesson"}
+          </Link>
+        </Panel>
+
+        <Panel title="Today's focus" action={<Link href="/today" className="text-xs text-muted-foreground hover:text-foreground">{plan.sessionMinutes} min plan</Link>} bodyClassName="p-0">
           {plan.agenda.length === 0 ? (
             <div className="p-3.5 text-sm text-muted-foreground">Today&apos;s plan is done. Nice work.</div>
           ) : (
@@ -119,26 +148,6 @@ export default async function Dashboard() {
               ))}
             </ol>
           )}
-        </Panel>
-
-        <Panel title="Morning drill" action={<Zap className="size-3.5 text-primary" />}>
-          <div className="flex items-center gap-3">
-            <div className="relative grid size-16 shrink-0 place-items-center">
-              <svg viewBox="0 0 36 36" className="absolute inset-0 -rotate-90">
-                <circle cx="18" cy="18" r="15.5" fill="none" className="stroke-muted" strokeWidth="3" />
-                <circle cx="18" cy="18" r="15.5" fill="none" className="stroke-primary transition-all" strokeWidth="3" strokeLinecap="round" strokeDasharray={`${goalPct * 0.974} 100`} />
-              </svg>
-              <span className="text-sm font-semibold tabular">{goalPct}%</span>
-            </div>
-            <div className="text-sm">
-              <div className="flex items-center gap-1.5"><Flame className="size-4 text-primary" /><span className="font-semibold tabular">{streak.current}</span> day streak</div>
-              <div className="text-xs text-muted-foreground tabular">{xpToday}/{prefs.dailyXpGoal} XP today</div>
-              {!streak.activeToday && streak.current > 0 && <div className="text-xs text-primary">Practice today to keep it.</div>}
-            </div>
-          </div>
-          <Link href="/drill/session" className={cn(buttonVariants({ variant: plan.drillDone ? "outline" : "default" }), "mt-3 w-full")}>
-            {plan.drillDone ? "Keep going" : "Start today's drill"}
-          </Link>
         </Panel>
       </div>
 
@@ -189,7 +198,7 @@ export default async function Dashboard() {
               <Markdown className="line-clamp-[10] text-[13px]">{challenge.advancedChallenge}</Markdown>
             </>
           ) : (
-            <p className="text-sm text-muted-foreground">Complete a lesson to unlock challenges.</p>
+            <p className="text-sm text-muted-foreground">Finish a lesson and its challenge shows up here.</p>
           )}
         </Panel>
 

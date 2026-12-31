@@ -7,9 +7,14 @@ import "./globals.css";
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
 
+const description = "A personal engineering development platform: daily learning, roadmap, drills and career tracking.";
+
 export const metadata: Metadata = {
+  metadataBase: new URL(`https://${process.env.VERCEL_PROJECT_PRODUCTION_URL ?? "engineeros-ten.vercel.app"}`),
   title: { default: "EngineerOS", template: "%s · EngineerOS" },
-  description: "A personal engineering development platform: daily learning, roadmap, drills and career tracking.",
+  description,
+  openGraph: { title: "EngineerOS", description, siteName: "EngineerOS", type: "website" },
+  twitter: { card: "summary_large_image" },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

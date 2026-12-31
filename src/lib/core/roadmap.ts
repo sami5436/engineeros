@@ -141,9 +141,12 @@ export function currentWeek(roadmap: RoadmapWeek[], done: Set<string>): RoadmapW
 }
 
 /** Projected completion date for the remaining roadmap, given recent pace (lessons per week). */
+/** Below one lesson a week there is too little history to extrapolate a date from. */
+export const MIN_PROJECTABLE_PACE = 1;
+
 export function projectedFinish(remainingLessons: number, lessonsPerWeekPace: number, today: Date): Date | null {
   if (remainingLessons === 0) return today;
-  if (lessonsPerWeekPace <= 0) return null;
+  if (lessonsPerWeekPace < MIN_PROJECTABLE_PACE) return null;
   const weeksNeeded = remainingLessons / lessonsPerWeekPace;
   return new Date(today.getTime() + weeksNeeded * 7 * 86_400_000);
 }

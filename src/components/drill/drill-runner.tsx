@@ -39,14 +39,17 @@ export function DrillRunner({ items, nodeSkillId, level, stepIds, title, subtitl
   useEffect(() => {
     startedAt.current = Date.now();
   }, []);
-  const [xpAtStart] = useState(xpToday); // props refresh after saving; keep the pre-drill value
+  // Saving refreshes the props, which then describe the next level. The summary needs the values from this run.
+  const [xpAtStart] = useState(xpToday);
+  const [ran] = useState({ title, nodeSkillId });
+  const [nextRun, setNextRun] = useState(0);
   const [streakAtStart] = useState({ streak, streakActiveToday });
   const [queue, setQueue] = useState<DrillItem[]>(items);
   const [pos, setPos] = useState(0);
   const [phase, setPhase] = useState<"teach" | "question">(() => (items[0] && items[0].kind !== "review" && items[0].teach ? "teach" : "question"));
   const [value, setValue] = useState("");
   const [feedback, setFeedback] = useState<Feedback | null>(null);
-  const [showCard, setShowCard] = useState(false);
+  const [showCard, setShowCard] = useState(() => needsCard(items[0]));
   const [firstTries, setFirstTries] = useState<{ questionId: number; answer: string }[]>([]);
   const [combo, setCombo] = useState(0);
   const [result, setResult] = useState<Result | null>(null);
@@ -62,10 +65,11 @@ export function DrillRunner({ items, nodeSkillId, level, stepIds, title, subtitl
         try {
           const seconds = Math.round((Date.now() - startedAt.current) / 1000);
           const r = await finishDrill(tries, nodeSkillId, level, stepIds, seconds);
+          setNextRun(Date.now());
           setResult(r);
           router.refresh();
         } catch {
-          toast.error("Could not save the drill. Check your connection and try again.");
+          toast.error("Could not save the drill. Your answers are still here. Press Finish to try again.");
         }
       }),
     [nodeSkillId, level, stepIds, router],
@@ -98,14 +102,15 @@ export function DrillRunner({ items, nodeSkillId, level, stepIds, title, subtitl
       return;
     }
     if (!feedback) return;
-    setFeedback(null);
-    setValue("");
-    setShowCard(false);
     if (pos + 1 >= queue.length) {
+      // Keep the answered question on screen: if the save fails, Finish stays there to retry.
       finish(firstTries);
       return;
     }
     const n = queue[pos + 1];
+    setFeedback(null);
+    setValue("");
+    setShowCard(needsCard(n));
     setPhase(n.kind !== "review" && n.teach ? "teach" : "question");
     setPos((p) => p + 1);
   }, [phase, feedback, pos, queue, finish, firstTries]);
@@ -139,7 +144,7 @@ export function DrillRunner({ items, nodeSkillId, level, stepIds, title, subtitl
     );
   }
 
-  if (result) return <Summary result={result} title={title} xpAtStart={xpAtStart} xpGoal={xpGoal} streakAtStart={streakAtStart} nodeSkillId={nodeSkillId} />;
+  if (result) return <Summary result={result} title={ran.title} xpAtStart={xpAtStart} xpGoal={xpGoal} streakAtStart={streakAtStart} nodeSkillId={ran.nodeSkillId} nextRun={nextRun} />;
 
   const isTeach = phase === "teach";
   return (
@@ -158,7 +163,7 @@ export function DrillRunner({ items, nodeSkillId, level, stepIds, title, subtitl
       <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
         <span className="font-medium text-foreground">{title}</span>
         <span>{subtitle}</span>
-        {item.kind === "review" && <span className="rounded bg-muted px-1.5 py-0.5">Warm-up</span>}
+        {item.kind === "review" && nodeSkillId && <span className="rounded bg-muted px-1.5 py-0.5">From earlier</span>}
         {item.kind === "retry" && <span className="rounded bg-muted px-1.5 py-0.5">One more try</span>}
       </div>
 
@@ -172,10 +177,10 @@ export function DrillRunner({ items, nodeSkillId, level, stepIds, title, subtitl
           ) : (
             <>
               <QuestionView q={item.q} value={value} onChange={setValue} feedback={feedback} autoFocus />
-              {feedback && !feedback.correct && item.teach && item.kind === "review" && (
+              {item.teach && (
                 <div className="mt-3">
-                  <button onClick={() => setShowCard((v) => !v)} className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground">
-                    <BookOpen className="size-3.5" /> {showCard ? "Hide the card" : "Show the card this came from"}
+                  <button type="button" aria-expanded={showCard} onClick={() => setShowCard((v) => !v)} className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground">
+                    <BookOpen className="size-3.5" /> {showCard ? "Hide the card" : "Reread the card"}
                   </button>
                   {showCard && <Markdown className="mt-2 rounded-lg border bg-card p-3 text-sm">{item.teach}</Markdown>}
                 </div>
@@ -205,7 +210,12 @@ export function DrillRunner({ items, nodeSkillId, level, stepIds, title, subtitl
   );
 }
 
-function Summary({ result, title, xpAtStart, xpGoal, streakAtStart, nodeSkillId }: { result: Result; title: string; xpAtStart: number; xpGoal: number; streakAtStart: { streak: number; streakActiveToday: boolean }; nodeSkillId: string | null }) {
+/** Some questions point back at their card ("the loop above"), so those open with it showing. */
+function needsCard(item: DrillItem | undefined) {
+  return Boolean(item?.teach && /\babove\b/i.test(item.q.prompt));
+}
+
+function Summary({ result, title, xpAtStart, xpGoal, streakAtStart, nodeSkillId, nextRun }: { result: Result; title: string; xpAtStart: number; xpGoal: number; streakAtStart: { streak: number; streakActiveToday: boolean }; nodeSkillId: string | null; nextRun: number }) {
   const pct = Math.round((100 * result.correct) / result.total);
   const xpNow = xpAtStart + result.xp;
   const lr = result.levelResult;
@@ -242,7 +252,7 @@ function Summary({ result, title, xpAtStart, xpGoal, streakAtStart, nodeSkillId 
       <div className="mt-6 flex w-full gap-2">
         <Link href="/drill" className={cn(buttonVariants({ variant: "outline" }), "flex-1")}>Path</Link>
         {lr ? (
-          <Link href="/drill/session" className={cn(buttonVariants(), "flex-1")}>{lr.passed ? "Keep going" : "Try again"}</Link>
+          <Link href={`/drill/session?run=${nextRun}`} className={cn(buttonVariants(), "flex-1")}>{lr.passed ? "Keep going" : "Try again"}</Link>
         ) : (
           <Link href="/today" className={cn(buttonVariants(), "flex-1")}>Continue to Today</Link>
         )}
