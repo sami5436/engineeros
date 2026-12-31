@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { DrillRunner, type DrillItem } from "@/components/drill/drill-runner";
 import { DRILL_LEVEL_NAMES } from "@/content/types";
 import { db, schema as s } from "@/db";
-import { hashSeed, pickReview, seededRandom, shuffle, WARMUP_SIZE } from "@/lib/core/drill";
+import { hashSeed, pickReview, seededRandom, shuffle, REVIEW_SIZE } from "@/lib/core/drill";
 import { getPrefs, getStreak, getToday, getXpForDate } from "@/lib/data";
 import { getDrillPath, getDrillQuestions, getLevelSteps } from "@/lib/drill-path";
 import { requireUserId } from "@/lib/session";
@@ -51,9 +51,10 @@ export default async function DrillSessionPage({ searchParams }: PageProps<"/dri
       const { steps, fallback } = await getLevelSteps(node.skillId, node.level);
       stepIds = steps.map((q) => q.id);
       subtitle = `Level ${node.level} of 3: ${DRILL_LEVEL_NAMES[node.level - 1]}${fallback ? " (quiz questions until this unit's teaching cards are written)" : ""}`;
-      const warm = pickReview(reviewPool, state, new Date(), WARMUP_SIZE, new Set(stepIds));
+      const older = pickReview(reviewPool, state, new Date(), REVIEW_SIZE, new Set(stepIds));
       const byId = new Map(reviewPool.map((q) => [q.id, q]));
-      items = [...warm.map((id) => toItem(byId.get(id)!, "review")), ...steps.map((q) => toItem(q, "learn"))];
+      // New ideas first, older questions last, so a session never opens with a test.
+      items = [...steps.map((q) => toItem(q, "learn")), ...older.map((id) => toItem(byId.get(id)!, "review"))];
     } else {
       // Completed unit: replay all three levels in order as practice. Not recorded as a level attempt.
       const all = (await getDrillQuestions([node.skillId])).sort((a, b) => (a.level ?? 0) - (b.level ?? 0) || a.id - b.id);
@@ -67,6 +68,7 @@ export default async function DrillSessionPage({ searchParams }: PageProps<"/dri
 
   return (
     <DrillRunner
+      key={String(sp.run ?? "")} // a new run remounts the runner, since the route itself does not change
       items={items}
       nodeSkillId={node?.skillId ?? null}
       level={level}

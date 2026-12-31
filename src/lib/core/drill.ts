@@ -1,4 +1,4 @@
-// Morning Drill logic: a fixed path of units, 3 levels each, with a short spaced-review warm-up.
+// Morning Drill logic: a fixed path of units, 3 levels each. New ideas first, then a few older questions.
 
 export interface DrillQuestion {
   id: number;
@@ -52,7 +52,7 @@ export function levelPassed(correct: number, total: number): boolean {
 
 /**
  * Due review items in a fixed order: weakest box first, then the longest overdue, then id.
- * Nothing random, so the same state always gives the same warm-up.
+ * Nothing random, so the same state always gives the same review.
  */
 export function pickReview(pool: DrillQuestion[], state: Map<number, DrillState>, now: Date, max: number, exclude: Set<number> = new Set()): number[] {
   return pool
@@ -64,7 +64,7 @@ export function pickReview(pool: DrillQuestion[], state: Map<number, DrillState>
     .map((x) => x.q.id);
 }
 
-export const WARMUP_SIZE = 3;
+export const REVIEW_SIZE = 3; // older questions added after the day's new ideas
 
 export const XP = {
   perCorrect: 2,
