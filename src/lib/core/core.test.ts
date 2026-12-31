@@ -90,6 +90,7 @@ describe("roadmap", () => {
     const today = new Date("2026-01-01T00:00:00Z");
     expect(projectedFinish(30, 3, today)?.toISOString().slice(0, 10)).toBe("2026-03-12");
     expect(projectedFinish(30, 0, today)).toBeNull();
+    expect(projectedFinish(140, 0.25, today)).toBeNull(); // one lesson in 4 weeks is not a pace
   });
 });
 

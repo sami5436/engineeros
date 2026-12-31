@@ -31,7 +31,7 @@ export default async function DrillPage() {
 
   return (
     <div className="mx-auto max-w-2xl">
-      <PageHeader title="Morning Drill" description="One path, in order. Each morning: a short warm-up of things you have seen, then one level of the next unit, taught from zero one idea at a time. Get 3 of 4 right to move on." />
+      <PageHeader title="Morning Drill" description="One path, in order. Each morning teaches 4 small ideas with a quick check after each, then brings back a few older questions. Get 3 of 4 right to move on." />
 
       <div className="mb-6 grid grid-cols-3 gap-2">
         <div className="rounded-lg border bg-card p-3">
@@ -55,7 +55,7 @@ export default async function DrillPage() {
           <Link href="/drill/session" className={cn(buttonVariants({ size: "lg" }), "h-auto min-h-10 px-4 py-2 text-left")}>
             <Zap />
             <span className="flex flex-col">
-              <span>{drillDone ? "Keep going" : "Start today's drill"}</span>
+              <span>{drillDone ? "Keep going" : "Start today's lesson"}</span>
               <span className="text-[11px] font-normal opacity-80">{current.name} · Level {current.level}: {DRILL_LEVEL_NAMES[current.level - 1]}</span>
             </span>
           </Link>
@@ -73,7 +73,7 @@ export default async function DrillPage() {
           return (
             <section key={week}>
               <div className="mb-3 flex items-baseline gap-2">
-                <h2 className="text-sm font-semibold">Unit {week}</h2>
+                <h2 className="text-sm font-semibold">Week {week}</h2>
                 <span className="text-xs text-muted-foreground">{tracksInWeek}</span>
               </div>
               <ol className="relative flex flex-col gap-3 pl-1">
