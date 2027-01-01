@@ -107,7 +107,7 @@ export function QuestionView({
 }
 
 /** Renders `code` spans in plain prompt text. */
-function withInlineCode(text: string) {
+export function withInlineCode(text: string) {
   return text.split(/(`[^`]+`)/g).map((part, i) =>
     part.startsWith("`") && part.endsWith("`") && part.length > 2 ? (
       <code key={i} className="rounded bg-muted px-1 py-0.5 font-mono text-[0.9em]">{part.slice(1, -1)}</code>
