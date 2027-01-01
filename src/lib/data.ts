@@ -127,11 +127,12 @@ export const getActivityDates = cache(async (userId: string) => {
 
 export const getStreak = cache(async (userId: string) => computeStreak(await getActivityDates(userId), await getToday(userId)));
 
+/** XP practiced on a day. Rewards are left out, so a chest cannot fill the daily goal. */
 export const getXpForDate = cache(async (userId: string, date: ISODate) => {
   const [row] = await db
     .select({ xp: sql<number>`coalesce(sum(${s.activityLog.xp}), 0)::int` })
     .from(s.activityLog)
-    .where(and(eq(s.activityLog.userId, userId), eq(s.activityLog.date, date)));
+    .where(and(eq(s.activityLog.userId, userId), eq(s.activityLog.date, date), ne(s.activityLog.type, REWARD_TYPE)));
   return row?.xp ?? 0;
 });
 
