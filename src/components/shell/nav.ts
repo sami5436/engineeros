@@ -2,15 +2,19 @@ import {
   BarChart3,
   BookMarked,
   Briefcase,
+  Building2,
   CalendarDays,
   FlaskConical,
   FolderKanban,
+  Gamepad2,
+  Gauge,
   GitBranch,
   Layers,
   LayoutDashboard,
   Map,
   NotebookPen,
   Settings,
+  Siren,
   Sun,
   Zap,
   type LucideIcon,
@@ -34,6 +38,14 @@ export const NAV: { section: string; items: NavItem[] }[] = [
     ],
   },
   {
+    section: "Play",
+    items: [
+      { href: "/arcade", label: "Arcade", icon: Gamepad2, shortcut: "y" },
+      { href: "/incidents", label: "Incident Room", icon: Siren, shortcut: "i" },
+      { href: "/ballpark", label: "Ballpark", icon: Gauge, shortcut: "b" },
+    ],
+  },
+  {
     section: "Plan",
     items: [
       { href: "/planner", label: "Weekly Planner", icon: CalendarDays, shortcut: "w" },
@@ -48,6 +60,7 @@ export const NAV: { section: string; items: NavItem[] }[] = [
       { href: "/lab", label: "Poolside Lab", icon: FlaskConical, shortcut: "l" },
       { href: "/journal", label: "Work Journal", icon: NotebookPen, shortcut: "j" },
       { href: "/career", label: "Career Paths", icon: Briefcase, shortcut: "c" },
+      { href: "/industry", label: "Industry", icon: Building2, shortcut: "n" },
     ],
   },
   {

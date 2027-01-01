@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Heatmap } from "@/components/common/heatmap";
 import { Markdown } from "@/components/common/markdown";
 import { Bar, Empty, Panel, Stat, TrackDot } from "@/components/common/ui-bits";
+import { QuestBoard } from "@/components/game/quest-board";
 import { buttonVariants } from "@/components/ui/button";
 import { db, schema as s } from "@/db";
 import { addDays, mondayOf } from "@/lib/core/dates";
@@ -26,6 +27,7 @@ import {
   weekLessons,
 } from "@/lib/data";
 import { getDrillPath } from "@/lib/drill-path";
+import { getQuestBoard } from "@/lib/game";
 import { requireUserId } from "@/lib/session";
 import { getTodayPlan } from "@/lib/today";
 import { cn } from "@/lib/utils";
@@ -39,7 +41,7 @@ export default async function Dashboard() {
   const plan = await getTodayPlan(userId);
   const { today } = plan;
   const monday = mondayOf(today);
-  const [cur, prefs, streak, rm, levels, pace, minutesByDate, xpToday, activity, weekTasks, career, weeklyPlan, projects, { current: drill }] = await Promise.all([
+  const [cur, prefs, streak, rm, levels, pace, minutesByDate, xpToday, activity, weekTasks, career, weeklyPlan, projects, { current: drill }, board] = await Promise.all([
     getCurriculum(),
     getPrefs(userId),
     getStreak(userId),
@@ -54,6 +56,7 @@ export default async function Dashboard() {
     db.select().from(s.weeklyPlans).where(and(eq(s.weeklyPlans.userId, userId), eq(s.weeklyPlans.weekStart, monday))).then((r) => r[0]),
     db.select().from(s.projects).where(and(eq(s.projects.userId, userId), eq(s.projects.status, "in_progress"))).orderBy(desc(s.projects.startedAt)).limit(3),
     getDrillPath(userId),
+    getQuestBoard(userId),
   ]);
 
   const totalLessons = cur.lessons.length;
@@ -150,6 +153,8 @@ export default async function Dashboard() {
           )}
         </Panel>
       </div>
+
+      <QuestBoard quests={board.quests} chest={board.chest} />
 
       {/* Stats */}
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
