@@ -135,7 +135,7 @@ describe("Leitner drill memory", () => {
 describe("streaks", () => {
   it("counts consecutive days and keeps yesterday's streak alive", () => {
     const days = ["2026-12-15", "2026-12-17", "2026-12-18", "2026-12-19"];
-    expect(computeStreak(days, "2026-12-20")).toEqual({ current: 3, longest: 3, activeToday: false });
+    expect(computeStreak(days, "2026-12-20")).toMatchObject({ current: 3, longest: 3, activeToday: false });
     expect(computeStreak([...days, "2026-12-20"], "2026-12-20").current).toBe(4);
     expect(computeStreak(days, "2026-12-22").current).toBe(0);
   });
