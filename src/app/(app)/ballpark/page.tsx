@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { PageHeader } from "@/components/common/ui-bits";
 import { BallparkRunner } from "@/components/game/ballpark-runner";
-import { withInlineCode } from "@/components/learn/question";
+import { withInlineCode } from "@/components/common/inline-code";
 import { buttonVariants } from "@/components/ui/button";
 import { BALLPARK_MAX, formatQuantity } from "@/lib/core/game";
 import { getDailyBallpark } from "@/lib/game";

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Panel } from "@/components/common/ui-bits";
-import { withInlineCode } from "@/components/learn/question";
+import { withInlineCode } from "@/components/common/inline-code";
 import type { Boss } from "@/content/bosses";
 import { REWARD_XP } from "@/lib/core/game";
 import type { ClaimState } from "@/lib/game";

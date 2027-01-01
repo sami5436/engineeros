@@ -21,7 +21,7 @@ export function XpResult({ before, gained }: { before: number; gained: number })
         <span className={leveled ? "font-medium text-primary" : "text-muted-foreground"}>
           {leveled ? `Level up. You are level ${to.level}${to.title !== from.title ? `, ${to.title}` : ""}.` : `Level ${to.level}, ${to.title}`}
         </span>
-        <span className="tabular">{now.into}/{now.span} XP</span>
+        <span className="shrink-0 tabular">{gained > 0 && <span className="mr-2 font-medium text-primary">+{gained} XP</span>}{now.into}/{now.span}</span>
       </div>
       <div className="h-2 overflow-hidden rounded-full bg-muted">
         <div key={now.level} className="h-full rounded-full bg-primary transition-[width] duration-700" style={{ width: `${(100 * now.into) / now.span}%` }} />

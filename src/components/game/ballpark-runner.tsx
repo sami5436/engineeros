@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
 import { submitBallpark } from "@/app/actions/game";
-import { withInlineCode } from "@/components/learn/question";
+import { withInlineCode } from "@/components/common/inline-code";
 import { Button, buttonVariants } from "@/components/ui/button";
 import type { BallparkItem } from "@/content/ballpark";
 import { BALLPARK_MAX, BALLPARK_STEPS, ballparkPoints, formatQuantity, sliderValue } from "@/lib/core/game";

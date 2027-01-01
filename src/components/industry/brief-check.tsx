@@ -5,7 +5,7 @@ import { useState, useTransition } from "react";
 import { toast } from "sonner";
 import { clearBrief } from "@/app/actions/game";
 import { Panel } from "@/components/common/ui-bits";
-import { withInlineCode } from "@/components/learn/question";
+import { withInlineCode } from "@/components/common/inline-code";
 import { Button } from "@/components/ui/button";
 import type { IndustryBrief } from "@/content/industry";
 import { REWARD_XP } from "@/lib/core/game";

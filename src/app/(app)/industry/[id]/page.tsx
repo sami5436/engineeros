@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { Markdown } from "@/components/common/markdown";
 import { Panel } from "@/components/common/ui-bits";
 import { BriefCheck } from "@/components/industry/brief-check";
-import { withInlineCode } from "@/components/learn/question";
+import { withInlineCode } from "@/components/common/inline-code";
 import { incidentById } from "@/content/incidents";
 import { industryById } from "@/content/industry";
 import { hashSeed, seededRandom, shuffle } from "@/lib/core/drill";

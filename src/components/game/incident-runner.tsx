@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
 import { submitIncident } from "@/app/actions/game";
-import { withInlineCode } from "@/components/learn/question";
+import { withInlineCode } from "@/components/common/inline-code";
 import { Button, buttonVariants } from "@/components/ui/button";
 import type { Incident } from "@/content/incidents";
 import { INCIDENT_MINUTES, incidentClock, type IncidentMoves, incidentStars, WRONG_CAUSE_COST, WRONG_FIX_COST } from "@/lib/core/game";
