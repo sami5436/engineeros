@@ -32,12 +32,12 @@ export const incidents: Incident[] = [
       { label: "Ask support", cost: 5, text: "A few users let the battery die, charged it after midnight and the player works again." },
     ],
     cause: {
-      options: ["A loop that never exits on day 366 of a leap year", "Flash storage that wore out on the same day", "A certificate that expired at the end of the year", "A time zone table with a missing entry"],
+      options: ["A loop that never exits on day 366 of a leap year", "Flash storage that hit its write limit on the same day everywhere", "A licence certificate that expired at the end of the calendar year", "A time zone table with no entry for the coming year"],
       answer: "A loop that never exits on day 366 of a leap year",
     },
     fix: {
       prompt: "What stops this kind of bug from shipping again?",
-      options: ["Test the date code on boundary days, including day 366", "Add a faster clock chip", "Sync the time from a server at boot", "Reboot the device every night"],
+      options: ["Test the date code on boundary days, including day 366", "Fetch the correct time from a server before the player boots", "Replace the clock chip with one that handles leap years itself", "Reboot the device every night so the day count stays fresh"],
       answer: "Test the date code on boundary days, including day 366",
     },
     story: "On the last day of 2008, Zune 30 players froze at startup. The clock driver counted days since a start date and peeled off whole years. In a leap year it only subtracted when `days > 366`. On December 31 the count was exactly 366, so the loop condition stayed true and nothing changed. Microsoft told owners to let the battery drain and recharge after the day was over, because the next day the math worked again.",
@@ -59,12 +59,12 @@ export const incidents: Incident[] = [
       { label: "Check the mutex options", cost: 12, text: "The mutex was created with its priority inheritance flag set to off." },
     ],
     cause: {
-      options: ["Priority inversion on a shared mutex", "A stack overflow in the weather task", "Cosmic rays flipping bits in RAM", "A watchdog timeout set too short"],
+      options: ["Priority inversion on a shared mutex", "A stack overflow in the rarely run weather task", "Radiation flipping bits in the scheduler's memory", "A deadlock between two tasks that take two locks"],
       answer: "Priority inversion on a shared mutex",
     },
     fix: {
       prompt: "What do you send up to the spacecraft?",
-      options: ["Turn on priority inheritance for that mutex", "Disable the watchdog", "Raise the communications task's priority", "Remove the weather task"],
+      options: ["Turn on priority inheritance for that mutex", "Lengthen the watchdog timeout so the bus task can finish", "Raise the communications task above the bus task", "Give the weather task the highest priority in the system"],
       answer: "Turn on priority inheritance for that mutex",
     },
     story: "The low priority weather task took the mutex. An interrupt woke the high priority bus task, which blocked on the same mutex. Then the medium priority communications task ran, and because it outranked the weather task, the mutex was never released. The watchdog saw the bus task miss its slot and reset everything. Engineers reproduced it on a replica with tracing on. The mutex settings lived in global variables and VxWorks shipped with a C interpreter on board, so they flipped the flag from Earth.",
@@ -86,12 +86,12 @@ export const incidents: Incident[] = [
       { label: "Read the rule", cost: 10, text: "The pattern ends with `.*(?:.*=.*)`. Two greedy wildcards sit next to each other." },
     ],
     cause: {
-      options: ["A regular expression with runaway backtracking", "A botnet sending expensive requests", "A memory leak in the proxy", "A kernel update that broke the scheduler"],
+      options: ["A regular expression with runaway backtracking", "A botnet sending requests built to be expensive", "A memory leak in the proxy that forced constant swapping", "A kernel update that broke how work is spread across cores"],
       answer: "A regular expression with runaway backtracking",
     },
     fix: {
       prompt: "The bleeding has stopped. What is the lasting fix?",
-      options: ["Use a regex engine with guaranteed run time, and stage rule rollouts", "Buy more CPU for each location", "Cache more responses at the edge", "Limit each customer to fewer rules"],
+      options: ["Use a regex engine with guaranteed run time, and stage rule rollouts", "Add CPU at every location so one slow rule can never use all of it", "Have two senior engineers review each rule before it goes out worldwide", "Cache more responses at the edge so that fewer requests reach the firewall"],
       answer: "Use a regex engine with guaranteed run time, and stage rule rollouts",
     },
     story: "One new firewall rule contained a pattern that backtracked enormously. A CPU guard that would have contained it had been removed by mistake in a refactor weeks earlier. Engineers struggled to reach their own internal tools because those ran behind the same network. At 14:07 someone used the global kill switch for the firewall, and by 14:09 traffic was back. The team then checked all 3,868 managed rules by hand for the same problem.",
@@ -113,12 +113,12 @@ export const incidents: Incident[] = [
       { label: "Ask about redundancy", cost: 5, text: "The four units are identical: same hardware, same software, started at the same time." },
     ],
     cause: {
-      options: ["A signed 32 bit tick counter overflowed", "All four units overheated together", "A maintenance computer sent a shutdown command", "The generators drifted out of phase"],
+      options: ["A signed 32 bit tick counter overflowed", "All four units overheated after months of load", "A shared maintenance computer sent them a shutdown command", "The generators slowly drifted out of phase with each other"],
       answer: "A signed 32 bit tick counter overflowed",
     },
     fix: {
       prompt: "A software patch will take time to certify. What do you tell operators today?",
-      options: ["Power cycle the aircraft on a schedule well inside 248 days", "Add a fifth identical unit", "Fly with the units switched off", "Check the logs for warnings each week"],
+      options: ["Power cycle the aircraft on a schedule well inside 248 days", "Add a fifth identical unit so that one is always left running", "Ask crews to watch the power display and react if a unit drops out", "Restart the units one at a time only after a fault has been logged"],
       answer: "Power cycle the aircraft on a schedule well inside 248 days",
     },
     story: "The FAA issued an airworthiness directive saying a software counter inside the units overflows after 248 days of continuous power. It did not publish the tick rate, but the arithmetic is hard to miss: a signed 32 bit integer counting hundredths of a second runs out after 248.55 days. Four copies of the same software gave no protection, because they all failed for the same reason at the same moment.",
@@ -140,12 +140,12 @@ export const incidents: Incident[] = [
       { label: "Ask why tests passed", cost: 10, text: "Every earlier content file used a wildcard for the 21st field, so nothing ever read it." },
     ],
     cause: {
-      options: ["An out of bounds read in a kernel driver, set off by new data", "A Windows update that changed the boot loader", "Malware spreading between machines", "A full disk caused by runaway logging"],
+      options: ["An out of bounds read in a kernel driver, set off by new data", "A Windows update that changed how the boot loader finds its drivers", "Malware that spread between machines using the security tool's own network", "A runaway log file that filled the system disk and stopped the boot"],
       answer: "An out of bounds read in a kernel driver, set off by new data",
     },
     fix: {
       prompt: "Which change would have limited the damage most?",
-      options: ["Bounds check the array, and roll out content in stages", "Sign the content file with a longer key", "Send content files less often", "Write more detailed crash messages"],
+      options: ["Bounds check the array, and roll out content in stages", "Sign each content file with a longer key, and verify it at boot", "Write richer crash dumps, and upload them automatically after a failure", "Send content files once a week, to every machine at a quiet hour"],
       answer: "Bounds check the array, and roll out content in stages",
     },
     story: "The sensor's interpreter expected 20 values. The new content asked it to compare the 21st, so it read past the end of the array inside the kernel and took Windows down with it. The validator missed it because it also believed 21 values would be there. The file was pulled at 05:27, but machines that had already crashed often needed someone to boot them into safe mode and delete it by hand. Microsoft estimated 8.5 million devices were hit.",
@@ -170,12 +170,12 @@ export const incidents: Incident[] = [
       { label: "Search for any other copy", cost: 10, text: "By luck, an engineer loaded a snapshot of production into staging about six hours earlier." },
     ],
     cause: {
-      options: ["A delete on the primary, with no working backup behind it", "An attacker who stole database credentials", "A replication bug that corrupted both hosts", "A failed disk on the primary server"],
+      options: ["A delete on the primary, with no working backup behind it", "An attacker who stole credentials and removed the database files", "A replication bug that copied damaged data to both of the hosts", "A failed disk on the primary, which then corrupted its only replica"],
       answer: "A delete on the primary, with no working backup behind it",
     },
     fix: {
       prompt: "What matters most after the restore?",
-      options: ["Test restores on a schedule and alert when a backup is missing", "Forbid engineers from using the shell", "Add a second person to every database login", "Store the same backup in two buckets"],
+      options: ["Test restores on a schedule and alert when a backup is missing", "Require a second engineer to approve every command on a database host", "Keep the same backup files in two buckets with two different providers", "Color the production shell prompt red so nobody can mix up the hosts"],
       answer: "Test restores on a schedule and alert when a backup is missing",
     },
     story: "The engineer noticed within a second or two, but about 300 GB was already gone. Then the team learned that several backup methods each had their own quiet problem: dumps were failing, disk snapshots were not enabled for the database servers, and the replica had been wiped as part of the repair. The staging snapshot saved the company, at the cost of roughly six hours of changes. GitLab worked through the recovery in public, and its write-up is still a model of an honest postmortem.",
@@ -197,12 +197,12 @@ export const incidents: Incident[] = [
       { label: "Ask the navigators", cost: 5, text: "They had raised concerns about the drift during the cruise. The concerns were not chased to a root cause." },
     ],
     cause: {
-      options: ["One program wrote pound force seconds, another read newton seconds", "A thruster valve was sticking open", "Solar wind pushed harder than the model said", "The onboard clock had drifted"],
+      options: ["One program wrote pound force seconds, another read newton seconds", "A sticking thruster valve kept firing for longer than it was commanded to", "The onboard clock drifted, so each correction was applied a little too late", "Sunlight pushed on the solar panel harder than the cruise model had allowed"],
       answer: "One program wrote pound force seconds, another read newton seconds",
     },
     fix: {
       prompt: "You own the next mission's ground software. What do you change?",
-      options: ["Put units in the types and test both programs end to end", "Add more digits of precision to the file", "Fire the thrusters less often", "Ask every engineer to be more careful"],
+      options: ["Put units in the types and test both programs end to end", "Carry more digits of precision in the file that the two programs share", "Combine the thruster firings so that there are fewer errors to add up", "Add a review meeting where both teams read through the interface document"],
       answer: "Put units in the types and test both programs end to end",
     },
     story: "Ground software calculated thruster impulse in pound force seconds. The trajectory software expected newton seconds, as the interface document required. One pound force is 4.45 newtons, so each correction was modelled wrongly and the small errors added up over the trip. The spacecraft went too deep into the atmosphere and was lost in September 1999.",
@@ -227,12 +227,12 @@ export const incidents: Incident[] = [
       { label: "Look for a break in", cost: 8, text: "No exploit code ran on the server and no login happened. It simply answered the question." },
     ],
     cause: {
-      options: ["A missing bounds check on a length the client controls", "A weak random number generator", "A stolen certificate authority key", "An SQL injection in the login page"],
+      options: ["A missing bounds check on a length the client controls", "A weak random number generator that made session keys easy to guess", "A stolen certificate authority key used to impersonate the server", "A use after free in the code that closes an idle connection"],
       answer: "A missing bounds check on a length the client controls",
     },
     fix: {
       prompt: "You have patched the library. Is that enough?",
-      options: ["No, also replace keys and certificates, then reset passwords", "Yes, patched servers stop leaking", "No, also block all keepalive messages", "Yes, if the logs look clean"],
+      options: ["No, also replace keys and certificates, then reset passwords", "Yes, a patched server no longer leaks, so the risk ends there", "No, but searching the logs for the attack will show who needs to act", "Yes, as long as the server was restarted so that its memory was cleared"],
       answer: "No, also replace keys and certificates, then reset passwords",
     },
     story: "The TLS heartbeat extension lets one side send data and get it echoed back. OpenSSL trusted the length the client claimed, so a tiny message with a large claimed length made the server copy up to 64 KB of whatever sat next to it in memory. An attacker could ask again and again. The bug was in released versions for about two years. Because it left no trace, everyone had to assume their keys were already gone.",
@@ -254,12 +254,12 @@ export const incidents: Incident[] = [
       { label: "Ask why it never stops", cost: 10, text: "The retired feature waits for a count of filled orders before it stops. That counter was moved elsewhere long ago." },
     ],
     cause: {
-      options: ["A reused flag woke up dead code on one stale server", "An exchange sent duplicate market data", "A trader typed the wrong order size", "A rival firm was attacking the router"],
+      options: ["A reused flag woke up dead code on one stale server", "An exchange replayed old market data and the router traded on it", "A trader entered the order size in shares instead of in lots", "Two servers each believed they were the leader and sent every order twice"],
       answer: "A reused flag woke up dead code on one stale server",
     },
     fix: {
       prompt: "Which pair of changes cuts this whole class of failure?",
-      options: ["Delete dead code, and verify every server after an automated deploy", "Use a longer name for the flag, and add comments", "Trade fewer stocks, and start later in the day", "Add a ninth server, and balance the load"],
+      options: ["Delete dead code, and verify every server after an automated deploy", "Write a longer comment on the flag, and train staff on the deploy checklist", "Add a ninth server as a spare, and balance orders across all of the others", "Deploy after the market closes, and have a manager sign off on each release"],
       answer: "Delete dead code, and verify every server after an automated deploy",
     },
     story: "Knight repurposed an old flag for a new feature. One of eight servers missed the deploy, and there the flag still activated an old function called Power Peg. It sent child orders without end because the code that counted fills had changed after the function was retired. In about 45 minutes, 212 parent orders became 4 million executions in 154 stocks. The pre-tax loss was $440 million, and the company agreed to be acquired before the year ended.",
@@ -284,12 +284,12 @@ export const incidents: Incident[] = [
       { label: "Check the cleanup job", cost: 12, text: "A second worker finished the newest plan and deleted old plans, including the one the slow worker had just put live." },
     ],
     cause: {
-      options: ["A stale check let an old plan overwrite a new one, then cleanup deleted it", "A domain registration expired overnight", "The database ran out of storage", "A fiber cut isolated the region"],
+      options: ["A stale check let an old plan overwrite a new one, then cleanup deleted it", "Two workers deadlocked on the same record, and its time to live then ran out", "The database ran out of capacity, so its health checks removed it from DNS", "An operator edited the record by hand and the automation reverted it to empty"],
       answer: "A stale check let an old plan overwrite a new one, then cleanup deleted it",
     },
     fix: {
       prompt: "How do you close the race?",
-      options: ["Recheck the version atomically at the moment of the write", "Add a fourth worker", "Make the check run faster", "Run the cleanup job more often"],
+      options: ["Recheck the version atomically at the moment of the write", "Add a fourth independent worker so that one slow one matters less", "Make the version check faster so that there is less time to go stale", "Run the cleanup job less often, so that old plans survive for longer"],
       answer: "Recheck the version atomically at the moment of the write",
     },
     story: "AWS runs redundant DNS workers so that one failure cannot block updates. One fell far behind, and its \"is my plan newer?\" check was stale by the time it wrote. The older plan replaced the newer one, and a cleanup step then deleted that older plan, leaving an empty record the automation could not repair. DynamoDB recovered in just under three hours, but dependent systems such as EC2 launches and load balancers took until the next afternoon.",
@@ -311,12 +311,12 @@ export const incidents: Incident[] = [
       { label: "Ask how fast the target is", cost: 5, text: "Around 1,676 meters per second." },
     ],
     cause: {
-      options: ["Rounding error in 0.1 that grew with uptime", "The radar was jammed by the attacker", "The missile was too small to detect", "Two radars were using one frequency"],
+      options: ["Rounding error in 0.1 that grew with uptime", "Radar jamming that grew stronger as the target came closer", "Two radars sharing one frequency and hearing each other's echoes", "An overheated receiver that lost sensitivity after days of use"],
       answer: "Rounding error in 0.1 that grew with uptime",
     },
     fix: {
       prompt: "What is the right way to keep time here?",
-      options: ["Keep time as an integer and convert the small difference, not the total", "Use 32 bits and keep the same code", "Reboot only when an operator sees a problem", "Widen the search area tenfold"],
+      options: ["Keep time as an integer and convert the small difference, not the total", "Move the same calculation to 32 bits, so the error stays too small to matter", "Widen the search window as uptime grows, so that the target stays inside it", "Sync the clock with a second radar each hour and average the two readings"],
       answer: "Keep time as an integer and convert the small difference, not the total",
     },
     story: "One tenth has no exact binary form, just as one third has no exact decimal form. Chopped to 24 bits, it is wrong by about 0.000000095. Multiply that by 100 hours of ticks and the clock is off by 0.34 seconds, more than half a kilometer at a Scud's speed. The radar looked in the wrong place and the missile was not intercepted. 28 soldiers were killed and around 100 other people were injured.",
@@ -338,12 +338,12 @@ export const incidents: Incident[] = [
       { label: "Measure the scope", cost: 5, text: "About 0.2% of DNS queries. Most machines never hit it." },
     ],
     cause: {
-      options: ["Elapsed time from a wall clock that stepped back", "A burst of New Year traffic", "An expired DNS signing key", "An overflow in a year field"],
+      options: ["Elapsed time from a wall clock that stepped back", "A burst of New Year traffic that overflowed a queue", "A DNS signing key that expired at the end of the year", "A two digit year field that rolled over at midnight"],
       answer: "Elapsed time from a wall clock that stepped back",
     },
     fix: {
       prompt: "What is the durable fix in any language?",
-      options: ["Measure durations with a monotonic clock", "Sync the wall clock more often", "Turn off logging at midnight", "Retry every failed lookup twice"],
+      options: ["Measure durations with a monotonic clock", "Sync the wall clock with a time server every second", "Take the absolute value of any negative duration", "Pause the resolver for a second around midnight UTC"],
       answer: "Measure durations with a monotonic clock",
     },
     story: "The resolver timed each upstream reply by subtracting two readings of the wall clock. During the leap second some replies appeared to arrive before they were sent. After smoothing, the average went negative, and Go's `rand.Int63n` panics on a negative argument. The immediate patch was one character: treat anything at or below zero as invalid. The incident helped push Go to record monotonic time inside `time.Now()`.",
@@ -365,12 +365,12 @@ export const incidents: Incident[] = [
       { label: "Ask the vendor", cost: 15, text: "After weeks of digging through millions of lines of C and C++, they find two processes that can write one data structure at the same time. The window is milliseconds wide." },
     ],
     cause: {
-      options: ["A race condition that stalled the alarm system", "Operators who muted the alarms", "A virus on the control network", "A loose cable on the alarm server"],
+      options: ["A race condition that stalled the alarm system", "Operators who had muted the alarms during a busy shift", "A worm on the control network that flooded the alarm server", "A failed sensor link, so no events ever reached the server"],
       answer: "A race condition that stalled the alarm system",
     },
     fix: {
       prompt: "Beyond fixing the race, what was missing?",
-      options: ["A heartbeat that tells operators when the alarm system itself is dead", "A louder alarm sound", "A third copy of the same server", "A bigger event queue"],
+      options: ["A heartbeat that tells operators when the alarm system itself is dead", "A third server with the same software, in case the first two both fail", "A larger event queue, so that a stalled process has more time to catch up", "A louder siren and brighter screens, so that operators cannot miss an alarm"],
       answer: "A heartbeat that tells operators when the alarm system itself is dead",
     },
     story: "A rare race in the alarm software left it looping. Operators saw a quiet screen and assumed a quiet grid, while overloaded lines dropped one by one. What could have stayed a local problem became a cascade across eight US states and Ontario, affecting an estimated 55 million people. The bug had survived years of operation because its window was milliseconds wide.",
@@ -395,12 +395,12 @@ export const incidents: Incident[] = [
       { label: "Read the DNS health rules", cost: 15, text: "If a DNS site cannot reach the data centers, it declares itself unhealthy and withdraws its own routes." },
     ],
     cause: {
-      options: ["A bad command cut the backbone, so DNS sites withdrew their routes", "A massive attack on the DNS servers", "An expired domain name", "A failed database migration"],
+      options: ["A bad command cut the backbone, so DNS sites withdrew their routes", "A huge attack overwhelmed the DNS servers, so providers blocked the traffic", "A neighbor network announced the company's addresses and pulled traffic away", "A failed certificate renewal made every internal service reject the others"],
       answer: "A bad command cut the backbone, so DNS sites withdrew their routes",
     },
     fix: {
       prompt: "Recovery was slow. What would have helped most?",
-      options: ["A way in that does not depend on the network you are fixing", "Shorter DNS cache times", "More DNS servers at the same sites", "A larger maintenance window"],
+      options: ["A way in that does not depend on the network you are fixing", "Longer DNS cache times, so that users notice the outage later", "More DNS servers, placed inside the same set of data centers", "A larger maintenance window, agreed in advance with every team"],
       answer: "A way in that does not depend on the network you are fixing",
     },
     story: "A maintenance command disconnected every data center from the backbone. Each DNS site did what it was designed to do: unable to reach the data centers, it assumed it was the broken one and stopped advertising itself. All of them did so at once, so the whole company disappeared. Remote access and internal tools were down too, so people had to travel to the data centers, pass strict physical security and bring the systems back carefully to avoid a power and traffic surge.",
@@ -422,12 +422,12 @@ export const incidents: Incident[] = [
       { label: "Ask why it was unprotected", cost: 8, text: "Some conversions were left without guards to keep CPU load under 80%. On the old rocket, this value could never get that large." },
     ],
     cause: {
-      options: ["A number too big for 16 bits crashed both guidance units", "A cracked seal in a solid booster", "High winds pushed the rocket sideways", "The fuel mix was wrong for the new engine"],
+      options: ["A number too big for 16 bits crashed both guidance units", "A cracked booster seal let hot gas burn through a control cable", "Strong wind shear pushed the rocket past its steering limits", "The backup unit took over with a different and older flight plan"],
       answer: "A number too big for 16 bits crashed both guidance units",
     },
     fix: {
       prompt: "What is the strongest lesson for reusing proven code?",
-      options: ["Retest it against the new system's real operating range", "Rewrite it from scratch each time", "Only reuse code that is under a year old", "Run two copies of it for safety"],
+      options: ["Retest it against the new system's real operating range", "Rewrite it from scratch so that no old assumptions are carried over", "Run two copies of it, so that one can take over when the other fails", "Keep it exactly as it is, since each change could add a new defect"],
       answer: "Retest it against the new system's real operating range",
     },
     story: "The alignment function that failed was not even needed after liftoff on Ariane 5. It was kept because it worked on Ariane 4. The new rocket built up horizontal velocity faster, the conversion overflowed, and the unit shut itself down as designed for a hardware fault. The backup ran identical software and had already failed the same way. The unit had not been tested with a simulated Ariane 5 trajectory.",
@@ -449,12 +449,12 @@ export const incidents: Incident[] = [
       { label: "Inspect the policy row", cost: 10, text: "Some fields that the new code expects are blank." },
     ],
     cause: {
-      options: ["Blank fields in new data hit an unguarded null pointer", "One region lost power and overloaded the rest", "A certificate expired on the API gateway", "Customers exceeded their quotas at the same time"],
+      options: ["Blank fields in new data hit an unguarded null pointer", "One region lost power and its traffic overloaded all of the others", "A certificate on the shared API gateway expired in every region at once", "Many large customers passed their quotas within the same few minutes"],
       answer: "Blank fields in new data hit an unguarded null pointer",
     },
     fix: {
       prompt: "The fix is out, but the largest region stays down longer. Why, and what helps?",
-      options: ["All tasks restart together and swamp a database, so add randomized backoff", "The region has old hardware, so replace it", "The cache is too warm, so clear it", "DNS is slow there, so lower the TTL"],
+      options: ["All tasks restart together and swamp a database, so add randomized backoff", "The region runs older hardware that boots slowly, so move it to newer machines", "The fix reached that region last, so push future fixes to every region at once", "Its caches still hold the bad policy, so shorten how long entries are kept there"],
       answer: "All tasks restart together and swamp a database, so add randomized backoff",
     },
     story: "New quota code went out on May 29 through a careful regional rollout, but nothing exercised it. On June 12 a policy with blank fields was written and copied worldwide in seconds, and the service crashed everywhere. Most regions recovered within about two hours using a built in off switch. In us-central1, all the restarting tasks hit the same database table together and kept it overloaded.",
@@ -476,12 +476,12 @@ export const incidents: Incident[] = [
       { label: "Inspect the setup", cost: 15, text: "The beam was at X-ray strength, about 100 times the electron current, with no X-ray target in place." },
     ],
     cause: {
-      options: ["A race between fast editing and machine setup", "A worn out beam filament", "A patient chart with the wrong dose", "A power surge in the building"],
+      options: ["A race between fast editing and machine setup", "A worn beam filament that fired unevenly when it was hot", "A treatment chart that listed the wrong dose for the patient", "A rounding error in the code that adds up the total dose"],
       answer: "A race between fast editing and machine setup",
     },
     fix: {
       prompt: "Which safeguard matters most?",
-      options: ["An independent hardware interlock that software cannot bypass", "A clearer error code", "A rule that operators type slowly", "A faster processor"],
+      options: ["An independent hardware interlock that software cannot bypass", "A clearer error message that explains what Malfunction 54 means", "A rule that operators must wait ten seconds after every edit", "A second software task that double checks what the first one did"],
       answer: "An independent hardware interlock that software cannot bypass",
     },
     story: "Between 1985 and 1987 the Therac-25 was involved in at least six massive overdoses, and patients died. If the operator edited the mode quickly, one task kept the old setting while another moved on, so a full strength beam fired without the parts that shape it. Operators were used to cryptic errors and could press a key to proceed. Early reports were met with disbelief, because the software was assumed to be reliable.",
@@ -506,12 +506,12 @@ export const incidents: Incident[] = [
       { label: "Ask why restart is slow", cost: 8, text: "Those systems have not been fully restarted in years. They have grown a great deal since." },
     ],
     cause: {
-      options: ["A mistyped command removed too many servers", "A bug in a new storage engine", "A flood of uploads filled the disks", "A network cable was cut nearby"],
+      options: ["A mistyped command removed too many servers", "A new storage engine corrupted the index as it loaded", "A flood of uploads filled the disks that hold the index", "A network switch failed and split the region in two"],
       answer: "A mistyped command removed too many servers",
     },
     fix: {
       prompt: "What do you change in the tool?",
-      options: ["Remove capacity slowly and refuse to go below a safe minimum", "Ask \"are you sure?\" before it runs", "Limit the tool to senior engineers", "Log every command to a second file"],
+      options: ["Remove capacity slowly and refuse to go below a safe minimum", "Ask the operator to confirm twice before the command is allowed to run", "Limit the tool to senior engineers who have completed extra training", "Record each command in an audit log that is reviewed every week"],
       answer: "Remove capacity slowly and refuse to go below a safe minimum",
     },
     story: "The engineer was authorized and the playbook was approved. The tool simply accepted an input that removed too much, too fast. Two core subsystems needed a full restart, which took hours because they had grown so much since the last one. Service was normal again at 1:54 PM. AWS could not update its status dashboard at first, because the dashboard depended on S3.",
@@ -533,12 +533,12 @@ export const incidents: Incident[] = [
       { label: "Open the test files", cost: 10, text: "Two new binary \"test\" files are not used by any test. The extra build line unpacks code from them." },
     ],
     cause: {
-      options: ["A backdoor hidden in an open source release", "A slow random number generator", "A misconfigured login timeout", "A kernel regression in the scheduler"],
+      options: ["A backdoor hidden in an open source release", "A kernel regression that slowed every cryptographic call", "A misconfigured timeout on a reverse DNS lookup", "A debug build of the library shipped to users by mistake"],
       answer: "A backdoor hidden in an open source release",
     },
     fix: {
       prompt: "Which habit protects your own projects best?",
-      options: ["Build from source you can trace, pin versions and question odd changes", "Use only closed source libraries", "Update every dependency the day it ships", "Turn off SSH on all servers"],
+      options: ["Build from source you can trace, pin versions and question odd changes", "Update every dependency on the day it ships, so that fixes arrive quickly", "Use only libraries with many users, since someone will have checked the code", "Scan each release with antivirus software before it is added to the build"],
       answer: "Build from source you can trace, pin versions and question odd changes",
     },
     story: "Andres Freund, a PostgreSQL developer, noticed slow SSH logins and valgrind errors on Debian sid and refused to shrug them off. He found that the xz 5.6.0 and 5.6.1 release tarballs carried a backdoor aimed at the SSH server. It had not yet spread widely, because those versions were mostly in pre-release distributions. One person's curiosity about half a second stopped it.",
@@ -560,12 +560,12 @@ export const incidents: Incident[] = [
       { label: "Read the proxy's error", cost: 15, text: "The module has room for 200 features. Above that, it returns an error, and the caller treats that error as impossible and panics." },
     ],
     cause: {
-      options: ["An oversized generated file broke a hard limit in the proxy", "An attacker probing for weak spots", "A memory fault in one data center", "A clock that drifted between servers"],
+      options: ["An oversized generated file broke a hard limit in the proxy", "An attacker probing the network in short bursts to find weak spots", "A failing memory module in one data center that corrupted the cache", "A scheduled job that used up all of the CPU every five minutes"],
       answer: "An oversized generated file broke a hard limit in the proxy",
     },
     fix: {
       prompt: "How should the proxy treat a file like this?",
-      options: ["Validate it like user input and keep the last good version", "Raise the limit to 400 features", "Regenerate the file once a day", "Restart the proxy whenever the file changes"],
+      options: ["Validate it like user input and keep the last good version", "Raise the limit to 400 features so that a doubled file still fits", "Regenerate the file once a day so that there are fewer chances to fail", "Restart the proxy after each new file so that it starts from a clean state"],
       answer: "Validate it like user input and keep the last good version",
     },
     story: "A database permission change made a metadata query return duplicate rows. The bot detection feature file doubled and went past a preallocated limit, and the proxy crashed on an unhandled error. Because only some database nodes had the change, each five minute run produced a good or bad file by chance, which made it look like an attack. Core traffic was largely back by 14:30, after starting to fail at 11:20, once a known good file was pushed by hand.",
