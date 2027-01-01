@@ -134,12 +134,18 @@ export interface IncidentMoves {
 const validPicks = (picks: string[], q: { options: string[]; answer: string }) =>
   picks.length > 0 && picks.at(-1) === q.answer && new Set(picks).size === picks.length && picks.every((p) => q.options.includes(p));
 
-/** Minutes left on the clock, or null when the moves could not have come from a real play. */
+/** Minutes left on the clock at any point in a play. */
+export function incidentClock(c: IncidentRules, m: IncidentMoves): number {
+  const wrong = (picks: string[], answer: string) => picks.filter((p) => p !== answer).length;
+  const spent = m.clues.reduce((n, i) => n + c.clues[i].cost, 0) + wrong(m.causes, c.cause.answer) * WRONG_CAUSE_COST + wrong(m.fixes, c.fix.answer) * WRONG_FIX_COST;
+  return Math.max(0, INCIDENT_MINUTES - spent);
+}
+
+/** Final minutes left, or null when the moves could not have come from a real play. */
 export function incidentMinutesLeft(c: IncidentRules, m: IncidentMoves): number | null {
   if (!validPicks(m.causes, c.cause) || !validPicks(m.fixes, c.fix)) return null;
   if (new Set(m.clues).size !== m.clues.length || m.clues.some((i) => !c.clues[i])) return null;
-  const spent = m.clues.reduce((n, i) => n + c.clues[i].cost, 0) + (m.causes.length - 1) * WRONG_CAUSE_COST + (m.fixes.length - 1) * WRONG_FIX_COST;
-  return Math.max(0, INCIDENT_MINUTES - spent);
+  return incidentClock(c, m);
 }
 
 export const incidentStars = (minutesLeft: number): 1 | 2 | 3 => (minutesLeft >= 40 ? 3 : minutesLeft >= 20 ? 2 : 1);
@@ -167,6 +173,9 @@ export const BALLPARK_STEPS = STEPS;
 export function sliderValue(step: number, lo: number, hi: number): number {
   return Number((lo * Math.pow(hi / lo, step / STEPS)).toPrecision(2));
 }
+
+/** 11520 as "11,520" and 0.000012 as "0.000012". */
+export const formatQuantity = (n: number) => n.toLocaleString("en-US", { maximumFractionDigits: n < 1 ? 8 : 2 });
 
 /** The next `size` items, walking the list in order and wrapping, so nothing repeats until all have been seen. */
 export function dailySlice<T>(items: T[], playsBefore: number, size: number): T[] {

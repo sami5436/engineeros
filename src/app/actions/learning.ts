@@ -10,6 +10,7 @@ import { dueAtFor, nextBox } from "@/lib/core/leitner";
 import { nextSkillReviewDays } from "@/lib/core/mastery";
 import { schedule, type Rating } from "@/lib/core/srs";
 import { getCurriculum, getSkillLevels, getToday, logActivity, logStudy } from "@/lib/data";
+import { getRank } from "@/lib/game";
 import { requireUserId } from "@/lib/session";
 
 const lessonId = z.string().min(1).max(100);
@@ -171,6 +172,7 @@ export async function finishDrill(
   if (graded.length === 0) throw new Error("No answers");
   const correct = graded.filter((g) => g.correct).length;
   const xp = drillXp(correct, graded.length);
+  const { totalXp: totalXpBefore } = await getRank(userId);
   await recordAnswers(userId, graded);
 
   // A level attempt counts only if it is this unit's next level and the steps really are that level's questions.
@@ -203,7 +205,7 @@ export async function finishDrill(
   await logActivity(userId, { type: "drill", xp, minutes, refId: skill ?? undefined, label: `Drill ${correct}/${graded.length}` });
   await logStudy(userId, { minutes, kind: "drill" });
   revalidatePath("/", "layout");
-  return { correct, total: graded.length, xp, levelResult };
+  return { correct, total: graded.length, xp, levelResult, totalXpBefore };
 }
 
 // ---------- flashcards ----------
