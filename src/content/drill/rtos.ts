@@ -609,7 +609,7 @@ export const rtosDrill: DrillUnitSeed[] = [
           question: {
             type: "mcq",
             prompt: "What happens to the running code when an interrupt fires?",
-            options: ["It pauses, the ISR runs, then it resumes where it stopped", "It is restarted from the beginning", "It is deleted by the CPU", "It keeps running while the ISR waits"],
+            options: ["It pauses, the ISR runs, then it resumes where it stopped", "It is restarted from the beginning", "It is deleted by the CPU", "It finishes its current function first, and then the ISR runs"],
             answer: "It pauses, the ISR runs, then it resumes where it stopped",
             explanation: "The CPU saves its place, runs the ISR and then continues. It does not restart or discard the interrupted code.",
           },
@@ -620,7 +620,7 @@ export const rtosDrill: DrillUnitSeed[] = [
           question: {
             type: "mcq",
             prompt: "What does the vector table contain?",
-            options: ["The addresses of the ISRs, one per interrupt source", "The list of all tasks", "A copy of every ISR's variables", "The tick count"],
+            options: ["The addresses of the ISRs, one per interrupt source", "The saved registers of each task that was interrupted", "A copy of every ISR's variables", "The tick count"],
             answer: "The addresses of the ISRs, one per interrupt source",
             explanation: "The table maps each interrupt source to the code that handles it. It is not about tasks or time.",
           },
@@ -641,7 +641,7 @@ export const rtosDrill: DrillUnitSeed[] = [
           question: {
             type: "mcq",
             prompt: "A received packet needs 3 ms of parsing. What is the best design?",
-            options: ["The ISR stores the data and signals a task to parse it", "The ISR parses it fully", "A task polls the hardware in a tight loop", "Disable interrupts while parsing"],
+            options: ["The ISR stores the data and signals a task to parse it", "The ISR parses it at once, so that no later packet can be lost", "A task polls the hardware in a tight loop", "Disable interrupts while parsing"],
             answer: "The ISR stores the data and signals a task to parse it",
             explanation: "Deferred processing keeps the ISR short. Parsing inside the ISR or with interrupts off would block other events for 3 ms.",
           },
@@ -665,7 +665,7 @@ export const rtosDrill: DrillUnitSeed[] = [
           question: {
             type: "mcq",
             prompt: "Why call `portYIELD_FROM_ISR(woken)` at the end of an ISR?",
-            options: ["To run a newly woken higher-priority task immediately", "To disable further interrupts", "To clear the interrupt flag", "To free the ISR's stack"],
+            options: ["To run a newly woken higher-priority task immediately", "To disable further interrupts", "To clear the interrupt flag so the ISR does not fire again", "To free the ISR's stack"],
             answer: "To run a newly woken higher-priority task immediately",
             explanation: "It triggers a context switch on exit when needed. It does not clear hardware flags or disable interrupts.",
           },
@@ -732,7 +732,7 @@ export const rtosDrill: DrillUnitSeed[] = [
           question: {
             type: "mcq",
             prompt: "Which is a good way to measure how long an ISR runs?",
-            options: ["Toggle a GPIO at entry and exit and measure the pulse", "Call printf inside the ISR", "Add a vTaskDelay inside the ISR", "Allocate a buffer to log timestamps"],
+            options: ["Toggle a GPIO at entry and exit and measure the pulse", "Call printf inside the ISR", "Print the tick count at entry and exit, then subtract the two", "Allocate a buffer to log timestamps"],
             answer: "Toggle a GPIO at entry and exit and measure the pulse",
             explanation: "A pin toggle is nearly free and visible externally. printf, delays and allocation are slow or blocking and would distort the very thing measured.",
           },
@@ -2435,7 +2435,7 @@ explanation: "Holding a lock across a delay makes every other task that needs it
           question: {
             type: "mcq",
             prompt: "Which register holds the address of the next instruction to execute?",
-            options: ["PC", "SP", "LR", "R0"],
+            options: ["PC", "SP", "LR", "xPSR"],
             answer: "PC",
             explanation: "The program counter points at the next instruction. SP tracks the stack and LR holds where to return after a call.",
           },
@@ -2491,7 +2491,7 @@ explanation: "Holding a lock across a delay makes every other task that needs it
           question: {
             type: "mcq",
             prompt: "Why is PendSV given the lowest interrupt priority in an RTOS?",
-            options: ["So a switch never delays or interrupts other ISRs", "So it runs first", "So tasks cannot switch", "So it can access the MPU"],
+            options: ["So a switch never delays or interrupts other ISRs", "So that a context switch finishes before any ISR can run", "So tasks cannot switch", "So it can access the MPU"],
             answer: "So a switch never delays or interrupts other ISRs",
             explanation: "The switch is deferred until all real interrupt work is done, keeping ISR latency low.",
           },

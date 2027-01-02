@@ -297,7 +297,7 @@ export const cppDrill: DrillUnitSeed[] = [
           question: {
             type: "mcq",
             prompt: "What happens to a local `int` on the stack when its function returns?",
-            options: ["Its space is reclaimed automatically", "It stays until you free it", "It moves to the heap", "It must be deleted with delete"],
+            options: ["Its space is reclaimed automatically", "It stays until you free it", "It moves to the heap", "It stays reserved until the program exits"],
             answer: "Its space is reclaimed automatically",
             explanation: "Stack space is released as the function returns. Only heap memory needs to be freed by you.",
           },
@@ -318,7 +318,7 @@ export const cppDrill: DrillUnitSeed[] = [
           question: {
             type: "mcq",
             prompt: "Which is the most likely cause of a stack overflow?",
-            options: ["A function that recurses without a stopping condition", "Calling new once", "Declaring a single int", "Printing a string"],
+            options: ["A function that recurses without a stopping condition", "Calling new in a loop without ever calling delete", "Declaring a single int", "Printing a string"],
             answer: "A function that recurses without a stopping condition",
             explanation: "Every call uses stack space, so endless recursion consumes it all. A single int or a single new does not.",
           },
@@ -329,7 +329,7 @@ export const cppDrill: DrillUnitSeed[] = [
           question: {
             type: "mcq",
             prompt: "Why is a stack allocation faster than a heap allocation?",
-            options: ["It only moves a pointer, with no search for a free block", "The stack is made of faster chips", "The heap is always on disk", "new runs the destructor twice"],
+            options: ["It only moves a pointer, with no search for a free block", "The stack is made of faster chips", "The stack is kept in CPU registers, while the heap is in main memory", "new runs the destructor twice"],
             answer: "It only moves a pointer, with no search for a free block",
             explanation: "The cost difference is the allocator's search and bookkeeping. Both live in ordinary RAM, so it is not about different hardware.",
           },

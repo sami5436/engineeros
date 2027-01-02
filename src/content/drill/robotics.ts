@@ -433,7 +433,7 @@ export const roboticsDrill: DrillUnitSeed[] = [
           question: {
             type: "mcq",
             prompt: "What does a coordinate frame consist of?",
-            options: ["An origin and axis directions", "Only a distance in meters", "A camera and a lidar", "A list of motors"],
+            options: ["An origin and axis directions", "Only a distance in meters", "The position of every object in the room", "A list of motors"],
             answer: "An origin and axis directions",
             explanation: "A position is only meaningful relative to an origin and axis directions. A bare number or a list of parts defines no reference.",
           },
@@ -467,7 +467,7 @@ export const roboticsDrill: DrillUnitSeed[] = [
           question: {
             type: "mcq",
             prompt: "How many numbers describe a robot's pose on flat ground (2D)?",
-            options: ["Three", "Two", "Four", "Six"],
+            options: ["Three", "Two", "Four", "Six, as in 3D"],
             answer: "Three",
             explanation: "x, y, and a heading angle. Two numbers give only the position, and six is for full 3D.",
           },
@@ -480,7 +480,7 @@ export const roboticsDrill: DrillUnitSeed[] = [
           question: {
             type: "mcq",
             prompt: "Which is 90 degrees in radians?",
-            options: ["pi / 2", "pi", "90", "2 * pi"],
+            options: ["pi / 2", "pi", "pi / 180", "2 * pi"],
             answer: "pi / 2",
             explanation: "180 degrees is pi radians, so 90 degrees is half of that. Passing 90 straight to `math.cos` would treat it as 90 radians.",
           },
@@ -503,7 +503,7 @@ export const roboticsDrill: DrillUnitSeed[] = [
           question: {
             type: "mcq",
             prompt: "What does tf2 do when you ask for the transform between two frames that are not directly linked?",
-            options: ["Chains transforms along the tree between them", "Returns an error always", "Guesses using the lidar", "Uses only the most recent node"],
+            options: ["Chains transforms along the tree between them", "Returns an error until you publish a direct link", "Guesses using the lidar", "Uses only the most recent node"],
             answer: "Chains transforms along the tree between them",
             explanation: "Frames form a tree, so any two connected frames have a path, and tf2 multiplies along that path. It errors only if no path exists.",
           },
@@ -549,7 +549,7 @@ export const roboticsDrill: DrillUnitSeed[] = [
           question: {
             type: "mcq",
             prompt: "A scan is 120 ms old. Which transform should place its points?",
-            options: ["The robot pose at the scan's timestamp", "The robot pose right now", "Always the origin", "The map frame's last jump"],
+            options: ["The robot pose at the scan's timestamp", "The newest robot pose, since it is the most accurate", "Always the origin", "The map frame's last jump"],
             answer: "The robot pose at the scan's timestamp",
             explanation: "The scan was taken from where the robot was then. Using the current pose shifts obstacles by however far the robot moved since.",
           },

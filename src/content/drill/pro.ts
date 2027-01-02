@@ -11,7 +11,7 @@ export const proDrill: DrillUnitSeed[] = [
           question: {
             type: "mcq",
             prompt: "What is the main goal of technical writing?",
-            options: ["The reader can understand and act without asking you", "To show how much work you did", "To include every detail you know", "To sound formal and impressive"],
+            options: ["The reader can understand and act without asking you", "To show how much work you did", "To record every detail, in case someone needs it later", "To sound formal and impressive"],
             answer: "The reader can understand and act without asking you",
             explanation: "Writing exists to transfer understanding so the reader can act. Showing effort or including everything makes the document longer, not more useful.",
           },
@@ -22,7 +22,7 @@ export const proDrill: DrillUnitSeed[] = [
           question: {
             type: "mcq",
             prompt: "You are updating a manager who is not an engineer. What should you lead with?",
-            options: ["What happened and what you need from them", "The full list of code changes", "The names of the functions you edited", "A glossary of C++ terms"],
+            options: ["What happened and what you need from them", "The full list of code changes, so they can see the effort", "The names of the functions you edited", "A glossary of C++ terms"],
             answer: "What happened and what you need from them",
             explanation: "A non-technical reader needs the outcome and any decision they must make. Code-level detail can sit below for anyone who wants it.",
           },
@@ -43,7 +43,7 @@ export const proDrill: DrillUnitSeed[] = [
           question: {
             type: "mcq",
             prompt: "Which sentence is the most useful in a bug report?",
-            options: ["Login fails with a 500 error for users with a plus sign in their email", "Login seems to be broken for some people", "There is a problem with login that we should look at", "Login is acting weird again"],
+            options: ["Login fails with a 500 error for users with a plus sign in their email", "Login seems to be broken for some people", "Login has been failing for several users since some time last week, please take a look", "Login is acting weird again"],
             answer: "Login fails with a 500 error for users with a plus sign in their email",
             explanation: "It names the symptom, the error, and the trigger. The others describe a feeling and leave the reader to investigate from scratch.",
           },
@@ -56,7 +56,7 @@ export const proDrill: DrillUnitSeed[] = [
           question: {
             type: "mcq",
             prompt: "When is the best time to write a design doc?",
-            options: ["Before building, while changes are still cheap", "After the code is merged", "Only when something breaks", "Right before a release"],
+            options: ["Before building, while changes are still cheap", "After the code is merged, when the design is final", "Only when something breaks", "Right before a release"],
             answer: "Before building, while changes are still cheap",
             explanation: "The point is to catch bad ideas early. A doc written after the fact only records a decision that can no longer be cheaply changed.",
           },
@@ -67,7 +67,7 @@ export const proDrill: DrillUnitSeed[] = [
           question: {
             type: "mcq",
             prompt: "What is the purpose of a non-goals section?",
-            options: ["To state what the project will not do, limiting scope", "To list bugs you plan to ignore", "To record goals you failed to reach", "To list teammates who are not involved"],
+            options: ["To state what the project will not do, limiting scope", "To list the known bugs that you plan to leave unfixed", "To record goals you failed to reach", "To list teammates who are not involved"],
             answer: "To state what the project will not do, limiting scope",
             explanation: "Non-goals draw the boundary of the work. They are not failures or ignored bugs, they are deliberate exclusions.",
           },
