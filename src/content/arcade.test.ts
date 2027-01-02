@@ -79,7 +79,7 @@ describe("arcade content", () => {
 
 describe("drill options", () => {
   // A ratchet: lower the limit when options are rewritten, never raise it.
-  const LONGEST_IS_ANSWER_LIMIT = 869;
+  const LONGEST_IS_ANSWER_LIMIT = 865;
   it("does not add questions whose longest option is the answer", () => {
     const qs = allDrillUnits.flatMap((u) => u.levels.flat().map((step) => step.question)).filter((q) => q.type === "mcq" || q.type === "output");
     const giveaways = qs.filter((q) => q.options!.every((o) => o.length <= q.answer.length)).length;

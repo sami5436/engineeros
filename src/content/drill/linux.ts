@@ -182,7 +182,7 @@ export const linuxDrill: DrillUnitSeed[] = [
           question: {
             type: "mcq",
             prompt: "When a shell runs `ls`, what is the usual sequence?",
-            options: ["fork a child, exec ls in it, wait for it", "exec ls in the shell, then fork", "wait first, then exec, then fork", "create a thread that compiles ls"],
+            options: ["fork a child, exec ls in it, wait for it", "create a thread that runs ls", "wait first, then exec, then fork", "exec ls in the shell, then fork a child to print the output"],
             answer: "fork a child, exec ls in it, wait for it",
             explanation: "If the shell exec'd `ls` directly it would replace itself and vanish. It forks first so only the child is replaced.",
           },

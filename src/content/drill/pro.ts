@@ -67,7 +67,7 @@ export const proDrill: DrillUnitSeed[] = [
           question: {
             type: "mcq",
             prompt: "What is the purpose of a non-goals section?",
-            options: ["To state what the project will not do, limiting scope", "To list the known bugs that you plan to leave unfixed", "To record goals you failed to reach", "To list teammates who are not involved"],
+            options: ["To state what the project will not do, limiting scope", "To list the known bugs that the team plans to leave unfixed", "To record goals you failed to reach", "To list teammates who are not involved"],
             answer: "To state what the project will not do, limiting scope",
             explanation: "Non-goals draw the boundary of the work. They are not failures or ignored bugs, they are deliberate exclusions.",
           },

@@ -405,7 +405,7 @@ export const roboticsDrill: DrillUnitSeed[] = [
           question: {
             type: "mcq",
             prompt: "A robot drives into a glass door. Which explanation is most plausible?",
-            options: ["The lidar pulses passed through or reflected poorly off the glass", "Lidar cannot measure distance at all", "The encoder lost power", "The gyro was in the wrong units"],
+            options: ["The lidar pulses passed through or reflected poorly off the glass", "Lidar cannot measure distance at all", "The wheel encoders slipped, so the lidar reported the wrong distance", "The gyro was in the wrong units"],
             answer: "The lidar pulses passed through or reflected poorly off the glass",
             explanation: "Glass is a known weakness for lidar. Lidar measures distance fine on most surfaces, so the \"cannot measure\" option is too extreme.",
           },

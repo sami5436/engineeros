@@ -318,7 +318,7 @@ export const cppDrill: DrillUnitSeed[] = [
           question: {
             type: "mcq",
             prompt: "Which is the most likely cause of a stack overflow?",
-            options: ["A function that recurses without a stopping condition", "Calling new in a loop without ever calling delete", "Declaring a single int", "Printing a string"],
+            options: ["A function that recurses without a stopping condition", "Calling new again and again without ever calling delete", "Declaring a single int", "Printing a string"],
             answer: "A function that recurses without a stopping condition",
             explanation: "Every call uses stack space, so endless recursion consumes it all. A single int or a single new does not.",
           },
