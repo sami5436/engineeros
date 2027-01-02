@@ -43,7 +43,7 @@ export const roboticsDrill: DrillUnitSeed[] = [
           question: {
             type: "mcq",
             prompt: "Why keep the time-critical code small and simple?",
-            options: ["It is easier to guarantee it always finishes on time", "Small code uses no memory at all", "Planners cannot be written in C++", "Motors only accept small programs"],
+            options: ["It is easier to guarantee it always finishes on time", "Small functions always run faster than large ones, whatever they do", "Planners cannot be written in C++", "Motors only accept small programs"],
             answer: "It is easier to guarantee it always finishes on time",
             explanation: "Less code means fewer ways to run late. The size of the code has no direct effect on memory use being zero, and language is not the reason.",
           },
@@ -56,7 +56,7 @@ export const roboticsDrill: DrillUnitSeed[] = [
           question: {
             type: "mcq",
             prompt: "Why put motor control on a microcontroller instead of the main Linux computer?",
-            options: ["It can meet tight timing deadlines reliably", "Linux cannot send any signals to motors", "Microcontrollers run vision faster", "It removes the need for sensors"],
+            options: ["It can meet tight timing deadlines reliably", "Linux cannot send any signals to motors", "It has a faster processor than the Linux computer", "It removes the need for sensors"],
             answer: "It can meet tight timing deadlines reliably",
             explanation: "A microcontroller running simple loops has predictable timing. Linux can drive motors, but busy general-purpose scheduling makes tight deadlines harder to guarantee.",
           },
@@ -134,7 +134,7 @@ export const roboticsDrill: DrillUnitSeed[] = [
           question: {
             type: "mcq",
             prompt: "Which line is the worst thing to put inside a 1 kHz motor control loop?",
-            options: ["Writing a log entry to a file on disk", "Reading an encoder value", "Computing a speed error", "Setting a motor output"],
+            options: ["Writing a log entry to a file on disk", "Reading an encoder value", "Computing a speed error from two encoder readings", "Setting a motor output"],
             answer: "Writing a log entry to a file on disk",
             explanation: "Disk writes can block for an unpredictable time. The other three are short, bounded operations that belong in the loop.",
           },

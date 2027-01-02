@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { BADGES, INCIDENT_MINUTES, ballparkPoints, sliderValue, BALLPARK_STEPS } from "@/lib/core/game";
 import { ballpark } from "./ballpark";
+import { allDrillUnits } from "./drill";
 import { bosses } from "./bosses";
 import { incidentById, incidents } from "./incidents";
 import { industry } from "./industry";
@@ -73,5 +74,15 @@ describe("arcade content", () => {
   it("does not make the longest option the right one most of the time", () => {
     const longest = choices.filter((q) => q.options.every((o) => o.length <= q.answer.length)).length;
     expect(longest / choices.length).toBeLessThan(0.34);
+  });
+});
+
+describe("drill options", () => {
+  // A ratchet: lower the limit when options are rewritten, never raise it.
+  const LONGEST_IS_ANSWER_LIMIT = 902;
+  it("does not add questions whose longest option is the answer", () => {
+    const qs = allDrillUnits.flatMap((u) => u.levels.flat().map((step) => step.question)).filter((q) => q.type === "mcq" || q.type === "output");
+    const giveaways = qs.filter((q) => q.options!.every((o) => o.length <= q.answer.length)).length;
+    expect(giveaways).toBeLessThanOrEqual(LONGEST_IS_ANSWER_LIMIT);
   });
 });
