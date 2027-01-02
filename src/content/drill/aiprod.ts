@@ -290,7 +290,7 @@ export const aiprodDrill: DrillUnitSeed[] = [
           question: {
             type: "mcq",
             prompt: "What is the first goal when exploring an unfamiliar codebase?",
-            options: ["Build a rough map of what lives where", "Read every file line by line", "Rewrite the messy parts", "Find the longest function"],
+            options: ["Build a rough map of what lives where", "Read every file line by line, starting at main", "Rewrite the messy parts", "Find the longest function"],
             answer: "Build a rough map of what lives where",
             explanation: "A map lets you navigate. Reading everything is slow and rewriting before understanding is risky.",
           },
@@ -322,7 +322,7 @@ export const aiprodDrill: DrillUnitSeed[] = [
           question: {
             type: "mcq",
             prompt: "An assistant describes your folders using only their names. How reliable is that description?",
-            options: ["A useful guess that you should confirm", "Always exactly correct", "Worthless", "Only correct for Python projects"],
+            options: ["A useful guess that you should confirm", "Reliable, since folder names describe their contents", "Worthless", "Only correct for Python projects"],
             answer: "A useful guess that you should confirm",
             explanation: "Names are good hints but can mislead. Confirm a few by opening the files instead of trusting or discarding the guess.",
           },
@@ -345,7 +345,7 @@ export const aiprodDrill: DrillUnitSeed[] = [
           question: {
             type: "mcq",
             prompt: "Why ask the assistant for specific file names to read?",
-            options: ["You can open them and check its claims", "File names are always right", "It avoids needing the code", "It makes the answer longer"],
+            options: ["You can open them and check its claims", "File names are always right", "It avoids needing the code", "Naming files forces it to read them correctly"],
             answer: "You can open them and check its claims",
             explanation: "Concrete pointers make the answer checkable. They are guesses, not guaranteed, so you verify them.",
           },
@@ -356,7 +356,7 @@ export const aiprodDrill: DrillUnitSeed[] = [
           question: {
             type: "mcq",
             prompt: "You want to understand how UART sending works in a new codebase. What is a good approach?",
-            options: ["Trace one send from the caller down to the register write", "Read all drivers in alphabetical order", "Ask for a rewrite of the driver", "Only read the build files"],
+            options: ["Trace one send from the caller down to the register write", "Read all drivers in alphabetical order", "Ask for a rewrite of the driver", "Read the UART chapter of the datasheet from start to finish"],
             answer: "Trace one send from the caller down to the register write",
             explanation: "A single traced path is concrete and finishes quickly. Alphabetical reading has no thread to follow.",
           },

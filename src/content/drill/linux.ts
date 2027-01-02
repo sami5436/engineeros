@@ -182,7 +182,7 @@ export const linuxDrill: DrillUnitSeed[] = [
           question: {
             type: "mcq",
             prompt: "When a shell runs `ls`, what is the usual sequence?",
-            options: ["fork a child, exec ls in it, wait for it", "exec ls in the shell, then fork", "wait first, then exec, then fork", "create a thread that compiles ls"],
+            options: ["fork a child, exec ls in it, wait for it", "create a thread that runs ls", "wait first, then exec, then fork", "exec ls in the shell, then fork a child to print the output"],
             answer: "fork a child, exec ls in it, wait for it",
             explanation: "If the shell exec'd `ls` directly it would replace itself and vanish. It forks first so only the child is replaced.",
           },
@@ -228,7 +228,7 @@ export const linuxDrill: DrillUnitSeed[] = [
           question: {
             type: "mcq",
             prompt: "Two SCHED_FIFO threads of the same priority are both ready. The first one never blocks. What happens to the second?",
-            options: ["It keeps waiting for the first to block or yield", "It gets a time slice after a few milliseconds", "The kernel kills the first thread", "Both run at half speed"],
+            options: ["It keeps waiting for the first to block or yield", "It gets a time slice after a few milliseconds", "The kernel kills the first thread", "It takes turns with the first, since their priorities match"],
             answer: "It keeps waiting for the first to block or yield",
             explanation: "FIFO has no time slicing among equal priorities, that is what `SCHED_RR` adds. Time-sliced round robin is not FIFO behavior.",
           },
@@ -273,7 +273,7 @@ export const linuxDrill: DrillUnitSeed[] = [
           question: {
             type: "mcq",
             prompt: "Which design is safest for a high-priority SCHED_FIFO thread?",
-            options: ["Block waiting for an event, do work, block again", "Busy-loop checking a flag for lowest latency", "Never call any blocking function", "Run at the highest priority and nice -20"],
+            options: ["Block waiting for an event, do work, block again", "Busy-loop checking a flag for lowest latency", "Poll for work in a loop and call sched_yield between checks", "Run at the highest priority and nice -20"],
             answer: "Block waiting for an event, do work, block again",
             explanation: "A thread that blocks gives lower priorities a chance to run. A spinning FIFO thread can lock out the rest of that CPU.",
           },
@@ -710,7 +710,7 @@ export const linuxDrill: DrillUnitSeed[] = [
           question: {
             type: "mcq",
             prompt: "What is a network protocol?",
-            options: ["An agreed set of rules for exchanging data", "A cable that connects two computers", "A program that stores packets", "A type of IP address"],
+            options: ["An agreed set of rules for exchanging data", "A cable that connects two computers", "A program that moves packets between two computers", "A type of IP address"],
             answer: "An agreed set of rules for exchanging data",
             explanation: "A protocol is rules, not hardware or storage. It is what lets different machines interoperate.",
           },
@@ -721,7 +721,7 @@ export const linuxDrill: DrillUnitSeed[] = [
           question: {
             type: "mcq",
             prompt: "In the TCP/IP model, which layer does HTTP belong to?",
-            options: ["Application", "Link", "Internet", "Transport"],
+            options: ["Application", "Network access", "Internet", "Transport"],
             answer: "Application",
             explanation: "HTTP is a service-level protocol, so it is application layer. IP is the Internet layer and TCP is the transport layer it runs on.",
           },
@@ -755,7 +755,7 @@ export const linuxDrill: DrillUnitSeed[] = [
           question: {
             type: "mcq",
             prompt: "Which command shows the default gateway?",
-            options: ["ip route", "ip addr", "uname -r", "ls /dev"],
+            options: ["ip route", "ip addr", "uname -r", "cat /etc/hosts"],
             answer: "ip route",
             explanation: "`ip addr` shows interface addresses. The gateway is a routing fact, so it appears in `ip route`.",
           },
@@ -766,7 +766,7 @@ export const linuxDrill: DrillUnitSeed[] = [
           question: {
             type: "mcq",
             prompt: "Which address is in the same /24 subnet as 192.168.1.10?",
-            options: ["192.168.1.200", "192.168.2.10", "192.169.1.10", "10.168.1.10"],
+            options: ["192.168.1.200", "192.168.100.10", "192.169.1.10", "10.168.1.10"],
             answer: "192.168.1.200",
             explanation: "A /24 fixes the first three numbers (192.168.1), so only the last number may differ. The others change a fixed part.",
           },
@@ -777,7 +777,7 @@ export const linuxDrill: DrillUnitSeed[] = [
           question: {
             type: "mcq",
             prompt: "You started a server and want to confirm it is listening on a port. Which command helps?",
-            options: ["ss -tuln", "ping", "ip route", "uname -m"],
+            options: ["ss -tuln", "ping localhost", "ip route", "uname -m"],
             answer: "ss -tuln",
             explanation: "`ss` lists sockets. `ping` only tells you whether a host answers, not which ports are open.",
           },
@@ -1407,7 +1407,7 @@ export const linuxDrill: DrillUnitSeed[] = [
           question: {
             type: "mcq",
             prompt: "What does CMake do?",
-            options: ["Generates build files for another tool to run", "Compiles C++ directly", "Debugs programs", "Downloads libraries from the web by default"],
+            options: ["Generates build files for another tool to run", "Compiles and links C++ code with its own compiler", "Debugs programs", "Downloads libraries from the web by default"],
             answer: "Generates build files for another tool to run",
             explanation: "CMake generates Makefiles or Ninja files, which then invoke the compiler. It is not a compiler.",
           },
@@ -1418,7 +1418,7 @@ export const linuxDrill: DrillUnitSeed[] = [
           question: {
             type: "mcq",
             prompt: "In CMake, what is a target?",
-            options: ["A thing to build, like an executable or library", "A remote server to deploy to", "A compiler flag", "A folder of headers"],
+            options: ["A thing to build, like an executable or library", "A remote server to deploy to", "The operating system and CPU you are building for", "A folder of headers"],
             answer: "A thing to build, like an executable or library",
             explanation: "Targets are the build outputs. Flags and folders are properties attached to them.",
           },
@@ -1439,7 +1439,7 @@ export const linuxDrill: DrillUnitSeed[] = [
           question: {
             type: "mcq",
             prompt: "Which command builds the project after configuring into `build`?",
-            options: ["cmake --build build", "cmake -S build", "cmake --run app", "make cmake"],
+            options: ["cmake --build build", "cmake -S build", "cmake --install build", "make cmake"],
             answer: "cmake --build build",
             explanation: "`--build` runs the generated build system. `-S` is for the source directory, used when configuring.",
           },
@@ -1484,7 +1484,7 @@ export const linuxDrill: DrillUnitSeed[] = [
           question: {
             type: "mcq",
             prompt: "Which command configures an optimized build with Ninja or Makefiles?",
-            options: ["cmake -S . -B build -DCMAKE_BUILD_TYPE=Release", "cmake --release build", "cmake -S . -B build -O3", "cmake --build build --fast"],
+            options: ["cmake -S . -B build -DCMAKE_BUILD_TYPE=Release", "cmake --release build", "cmake -S . -B build -O3", "cmake --build build --config Release --target all"],
             answer: "cmake -S . -B build -DCMAKE_BUILD_TYPE=Release",
             explanation: "`-D` sets a cache variable at configure time. The other flags do not exist for that purpose.",
           },
