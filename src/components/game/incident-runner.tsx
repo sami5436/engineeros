@@ -10,14 +10,16 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import type { Incident } from "@/content/incidents";
 import { INCIDENT_MINUTES, incidentClock, type IncidentMoves, incidentStars, WRONG_CAUSE_COST, WRONG_FIX_COST } from "@/lib/core/game";
 import { cn } from "@/lib/utils";
+import type { ChallengeId } from "@/lib/core/daily-run";
 import { CaseDebrief } from "./case-debrief";
+import { NextChallenge } from "./next-challenge";
 import { Stars } from "./stars";
 import { XpResult } from "./xp-result";
 
 type Result = Awaited<ReturnType<typeof submitIncident>>;
 
 /** `incident` arrives with its options already in a fixed shuffled order. */
-export function IncidentRunner({ incident: c, number, closedToday }: { incident: Incident; number: number; closedToday: React.ReactNode }) {
+export function IncidentRunner({ incident: c, number, challengesDone, closedToday }: { incident: Incident; number: number; challengesDone: ChallengeId[]; closedToday: React.ReactNode }) {
   const [moves, setMoves] = useState<IncidentMoves>({ clues: [], causes: [], fixes: [] });
   const [result, setResult] = useState<Result | null>(null);
   const [saving, startSave] = useTransition();
@@ -49,10 +51,8 @@ export function IncidentRunner({ incident: c, number, closedToday }: { incident:
           <div className="w-full max-w-md"><XpResult before={result.totalXpBefore} gained={result.xp} /></div>
         </div>
         <CaseDebrief incident={c} />
-        <div className="flex justify-center gap-2">
-          <Link href="/arcade" className={buttonVariants({ variant: "outline" })}>Back to Arcade</Link>
-          <Link href="/ballpark" className={buttonVariants()}>Play Ballpark</Link>
-        </div>
+        <NextChallenge done={challengesDone} finished="incident" className="mx-auto max-w-md" />
+        <Link href="/arcade" className={buttonVariants({ variant: "ghost", className: "self-center" })}>Back to Arcade</Link>
       </div>
     );
   }

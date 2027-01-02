@@ -8,10 +8,12 @@ import { toast } from "sonner";
 import { checkAnswer, finishDrill } from "@/app/actions/learning";
 import { Markdown } from "@/components/common/markdown";
 import { type ClientQuestion, type Feedback, QuestionView } from "@/components/learn/question";
+import { NextChallenge } from "@/components/game/next-challenge";
 import { XpResult } from "@/components/game/xp-result";
 import { RecallView } from "./recall-view";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { DRILL_LEVEL_NAMES } from "@/content/types";
+import type { ChallengeId } from "@/lib/core/daily-run";
 import { cn } from "@/lib/utils";
 
 export interface DrillItem {
@@ -32,11 +34,12 @@ interface Props {
   xpGoal: number;
   streak: number;
   streakActiveToday: boolean;
+  challengesDone: ChallengeId[];
 }
 
 type Result = Awaited<ReturnType<typeof finishDrill>>;
 
-export function DrillRunner({ items, nodeSkillId, level, stepIds, title, subtitle, xpToday, xpGoal, streak, streakActiveToday }: Props) {
+export function DrillRunner({ items, nodeSkillId, level, stepIds, title, subtitle, xpToday, xpGoal, streak, streakActiveToday, challengesDone }: Props) {
   const router = useRouter();
   const startedAt = useRef(0);
   useEffect(() => {
@@ -192,7 +195,7 @@ export function DrillRunner({ items, nodeSkillId, level, stepIds, title, subtitl
     );
   }
 
-  if (result) return <Summary result={result} title={ran.title} xpAtStart={xpAtStart} xpGoal={xpGoal} streakAtStart={streakAtStart} nodeSkillId={ran.nodeSkillId} nextRun={nextRun} />;
+  if (result) return <Summary result={result} title={ran.title} xpAtStart={xpAtStart} xpGoal={xpGoal} streakAtStart={streakAtStart} nodeSkillId={ran.nodeSkillId} nextRun={nextRun} challengesDone={challengesDone} />;
 
   const isTeach = phase === "teach";
   return (
@@ -272,7 +275,7 @@ function needsCard(item: DrillItem | undefined) {
   return Boolean(item?.teach && /\babove\b/i.test(item.q.prompt));
 }
 
-function Summary({ result, title, xpAtStart, xpGoal, streakAtStart, nodeSkillId, nextRun }: { result: Result; title: string; xpAtStart: number; xpGoal: number; streakAtStart: { streak: number; streakActiveToday: boolean }; nodeSkillId: string | null; nextRun: number }) {
+function Summary({ result, title, xpAtStart, xpGoal, streakAtStart, nodeSkillId, nextRun, challengesDone }: { result: Result; title: string; xpAtStart: number; xpGoal: number; streakAtStart: { streak: number; streakActiveToday: boolean }; nodeSkillId: string | null; nextRun: number; challengesDone: ChallengeId[] }) {
   const pct = Math.round((100 * result.correct) / result.total);
   const xpNow = xpAtStart + result.xp;
   const lr = result.levelResult;
@@ -307,12 +310,13 @@ function Summary({ result, title, xpAtStart, xpGoal, streakAtStart, nodeSkillId,
         </div>
         {xpNow >= xpGoal && <p className="mt-2 text-xs text-success">Daily goal reached.</p>}
       </div>
-      <div className="mt-6 flex w-full gap-2">
+      <NextChallenge done={challengesDone} finished="drill" moreHref={`/drill/session?run=${nextRun}`} autoFocus className="mt-6" />
+      <div className="mt-2 flex w-full gap-2">
         <Link href="/drill" className={cn(buttonVariants({ variant: "outline" }), "flex-1")}>Path</Link>
         {lr ? (
-          <Link href={`/drill/session?run=${nextRun}`} className={cn(buttonVariants(), "flex-1")}>{lr.passed ? "Keep going" : "Try again"}</Link>
+          <Link href={`/drill/session?run=${nextRun}`} className={cn(buttonVariants({ variant: "outline" }), "flex-1")}>{lr.passed ? "Next level" : "Try again"}</Link>
         ) : (
-          <Link href="/today" className={cn(buttonVariants(), "flex-1")}>Continue to Today</Link>
+          <Link href="/today" className={cn(buttonVariants({ variant: "outline" }), "flex-1")}>Plan for today</Link>
         )}
       </div>
       {nodeSkillId && <Link href={`/learn/${nodeSkillId}`} className="mt-3 text-xs text-muted-foreground hover:text-foreground">Open the full lesson</Link>}
