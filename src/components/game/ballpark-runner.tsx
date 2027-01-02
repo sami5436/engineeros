@@ -8,15 +8,17 @@ import { submitBallpark } from "@/app/actions/game";
 import { withInlineCode } from "@/components/common/inline-code";
 import { Button, buttonVariants } from "@/components/ui/button";
 import type { BallparkItem } from "@/content/ballpark";
+import type { ChallengeId } from "@/lib/core/daily-run";
 import { BALLPARK_MAX, BALLPARK_STEPS, ballparkPoints, formatQuantity, sliderValue } from "@/lib/core/game";
 import { cn } from "@/lib/utils";
+import { NextChallenge } from "./next-challenge";
 import { Burst, XpResult } from "./xp-result";
 
 type Result = Awaited<ReturnType<typeof submitBallpark>>;
 const START = BALLPARK_STEPS / 2;
 const quality = (points: number) => (points === 100 ? "Bullseye" : points >= 70 ? "Close" : points >= 30 ? "Right neighborhood" : "Way off");
 
-export function BallparkRunner({ items, date, playedToday }: { items: BallparkItem[]; date: string; playedToday: React.ReactNode }) {
+export function BallparkRunner({ items, date, challengesDone, playedToday }: { items: BallparkItem[]; date: string; challengesDone: ChallengeId[]; playedToday: React.ReactNode }) {
   const [guesses, setGuesses] = useState<number[]>([]);
   const [step, setStep] = useState(START);
   const [revealed, setRevealed] = useState(false);
@@ -48,7 +50,8 @@ export function BallparkRunner({ items, date, playedToday }: { items: BallparkIt
             </li>
           ))}
         </ul>
-        <Link href="/arcade" className={cn(buttonVariants(), "self-center")}>Back to Arcade</Link>
+        <NextChallenge done={challengesDone} finished="ballpark" autoFocus />
+        <Link href="/arcade" className={cn(buttonVariants({ variant: "ghost" }), "self-center")}>Back to Arcade</Link>
       </div>
     );
   }

@@ -1,12 +1,15 @@
 import { and, desc, eq, inArray } from "drizzle-orm";
 import { ArrowRight, CalendarCheck, Clock, Flag, Flame, GitBranch, Map as MapIcon, Target, Trophy, Zap } from "lucide-react";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { Heatmap } from "@/components/common/heatmap";
 import { Markdown } from "@/components/common/markdown";
 import { Bar, Empty, Panel, Stat, TrackDot } from "@/components/common/ui-bits";
+import { NextChallenge } from "@/components/game/next-challenge";
 import { QuestBoard } from "@/components/game/quest-board";
 import { buttonVariants } from "@/components/ui/button";
 import { db, schema as s } from "@/db";
+import { nextChallenge } from "@/lib/core/daily-run";
 import { addDays, mondayOf } from "@/lib/core/dates";
 import { hashSeed } from "@/lib/core/drill";
 import { DRILL_LEVEL_NAMES } from "@/content/types";
@@ -27,7 +30,7 @@ import {
   weekLessons,
 } from "@/lib/data";
 import { getDrillPath } from "@/lib/drill-path";
-import { getQuestBoard } from "@/lib/game";
+import { getChallengesDone, getQuestBoard } from "@/lib/game";
 import { requireUserId } from "@/lib/session";
 import { getTodayPlan } from "@/lib/today";
 import { cn } from "@/lib/utils";
@@ -38,6 +41,11 @@ const fmtDate = (d: Date) => d.toLocaleDateString("en-US", { month: "short", day
 
 export default async function Dashboard() {
   const userId = await requireUserId();
+  // Opening the site starts the day's drill. The dashboard waits until it is done.
+  const challengesDone = await getChallengesDone(userId);
+  const next = nextChallenge(new Set(challengesDone));
+  if (next?.id === "drill") redirect(next.href);
+
   const plan = await getTodayPlan(userId);
   const { today } = plan;
   const monday = mondayOf(today);
@@ -99,10 +107,12 @@ export default async function Dashboard() {
             )}
           </p>
         </div>
-        <Link href="/today" className={cn(buttonVariants({ size: "lg", variant: plan.drillDone ? "default" : "outline" }), "px-4")}>
+        <Link href="/today" className={cn(buttonVariants({ size: "lg", variant: next ? "outline" : "default" }), "px-4")}>
           Start learning session <ArrowRight />
         </Link>
       </div>
+
+      {next && <NextChallenge done={challengesDone} />}
 
       {/* Focus row */}
       <div className="grid gap-4 lg:grid-cols-3">

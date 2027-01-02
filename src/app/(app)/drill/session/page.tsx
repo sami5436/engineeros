@@ -5,6 +5,7 @@ import { db, schema as s } from "@/db";
 import { canRecall, hashSeed, pickReview, seededRandom, shuffle, REVIEW_SIZE } from "@/lib/core/drill";
 import { getPrefs, getStreak, getToday, getXpForDate } from "@/lib/data";
 import { getDrillPath, getDrillQuestions, getLevelSteps } from "@/lib/drill-path";
+import { getChallengesDone } from "@/lib/game";
 import { requireUserId } from "@/lib/session";
 
 export const metadata = { title: "Drill" };
@@ -64,7 +65,7 @@ export default async function DrillSessionPage({ searchParams }: PageProps<"/dri
     }
   }
 
-  const [today, prefs, streak] = await Promise.all([getToday(userId), getPrefs(userId), getStreak(userId)]);
+  const [today, prefs, streak, challengesDone] = await Promise.all([getToday(userId), getPrefs(userId), getStreak(userId), getChallengesDone(userId)]);
   const xpToday = await getXpForDate(userId, today);
 
   return (
@@ -80,6 +81,7 @@ export default async function DrillSessionPage({ searchParams }: PageProps<"/dri
       xpGoal={prefs.dailyXpGoal}
       streak={streak.current}
       streakActiveToday={streak.activeToday}
+      challengesDone={challengesDone}
     />
   );
 }

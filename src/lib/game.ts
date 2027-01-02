@@ -5,13 +5,15 @@ import { bosses } from "@/content/bosses";
 import { incidents } from "@/content/incidents";
 import { ballpark } from "@/content/ballpark";
 import { db, schema as s } from "@/db";
+import { CHALLENGES, type ChallengeId } from "@/lib/core/daily-run";
 import { addDays, mondayOf, type ISODate } from "@/lib/core/dates";
 import { levelPassed, NODE_CROWNS } from "@/lib/core/drill";
 import {
   BALLPARK_ROUNDS, bossHp, bossIndex, buildQuests, dailySlice, questIdsFor, rankFor,
   type GameStats,
 } from "@/lib/core/game";
-import { getLessonProgress, getPrefs, getStreak, getToday, REWARD_TYPE } from "@/lib/data";
+import { getDrillDoneToday, getLessonProgress, getPrefs, getStreak, getToday, REWARD_TYPE } from "@/lib/data";
+import { getDrillPath } from "@/lib/drill-path";
 
 type Result = typeof s.gameResults.$inferInsert;
 
@@ -59,6 +61,14 @@ export async function getDailyBallpark(userId: string) {
     best: plays.reduce((n, r) => Math.max(n, r.score), 0),
   };
 }
+
+/** Challenges done today. With the whole path finished there is no drill left to do, so it counts as done. */
+export const getChallengesDone = cache(async (userId: string): Promise<ChallengeId[]> => {
+  const [today, drillDone, { current }, results] = await Promise.all([getToday(userId), getDrillDoneToday(userId), getDrillPath(userId), getGameResults(userId)]);
+  return CHALLENGES.map((c) => c.id).filter((id) =>
+    id === "drill" ? drillDone || !current?.level : results.some((r) => r.game === id && r.key === today),
+  );
+});
 
 async function getDayFacts(userId: string, date: ISODate) {
   const [prefs, types, [study]] = await Promise.all([
