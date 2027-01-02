@@ -11,7 +11,7 @@ export const linuxDrill: DrillUnitSeed[] = [
           question: {
             type: "mcq",
             prompt: "Your C program wants to read from a disk. What must it do?",
-            options: ["Ask the kernel, which talks to the disk for it", "Talk to the disk controller directly", "Switch itself into kernel space", "Copy the disk into its own memory first"],
+            options: ["Ask the kernel, which talks to the disk for it", "Talk to the disk controller directly", "Switch itself into kernel space and run the driver code", "Copy the disk into its own memory first"],
             answer: "Ask the kernel, which talks to the disk for it",
             explanation: "User-space code is not allowed to touch hardware, so it asks the kernel to do it. Programs cannot simply promote themselves into kernel space.",
           },
@@ -32,7 +32,7 @@ export const linuxDrill: DrillUnitSeed[] = [
           question: {
             type: "mcq",
             prompt: "What is the main job of the init system?",
-            options: ["Start and supervise services after the kernel boots", "Load the kernel from disk into memory", "Translate virtual addresses to physical ones", "Compile programs the user writes"],
+            options: ["Start and supervise services after the kernel boots", "Load the kernel from disk into memory, then start it", "Translate virtual addresses to physical ones", "Compile programs the user writes"],
             answer: "Start and supervise services after the kernel boots",
             explanation: "Loading the kernel is the bootloader's job, and address translation is done by the kernel and the CPU. Init runs after the kernel is already up.",
           },
@@ -56,7 +56,7 @@ export const linuxDrill: DrillUnitSeed[] = [
           question: {
             type: "mcq",
             prompt: "Which command tells you the CPU architecture of the machine you are logged into?",
-            options: ["uname -m", "uname -r", "ls /dev", "ps -p 1"],
+            options: ["uname -m", "cat /etc/os-release", "ls /dev", "ps -p 1"],
             answer: "uname -m",
             explanation: "`uname -m` prints the machine architecture. `uname -r` is the kernel version, which is a different fact.",
           },
@@ -67,7 +67,7 @@ export const linuxDrill: DrillUnitSeed[] = [
           question: {
             type: "mcq",
             prompt: "Where do you look for live details about the process with PID 4242?",
-            options: ["/proc/4242/", "/etc/4242/", "/dev/4242", "/home/4242/"],
+            options: ["/proc/4242/", "/etc/4242/", "/var/run/4242/", "/home/4242/"],
             answer: "/proc/4242/",
             explanation: "The kernel publishes per-process information under `/proc/<pid>/`. The other directories do not hold process state.",
           },
@@ -78,7 +78,7 @@ export const linuxDrill: DrillUnitSeed[] = [
           question: {
             type: "mcq",
             prompt: "Your service `myapp` is crashing. Which command shows its logs?",
-            options: ["journalctl -u myapp", "systemctl logs", "uname -u myapp", "cat /proc/myapp"],
+            options: ["journalctl -u myapp", "systemctl show myapp --logs", "uname -u myapp", "cat /proc/myapp"],
             answer: "journalctl -u myapp",
             explanation: "`journalctl -u <unit>` filters the journal to one unit. `systemctl status` shows state and a few recent lines, but there is no `systemctl logs` command.",
           },

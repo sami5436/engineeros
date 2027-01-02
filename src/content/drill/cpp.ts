@@ -34,7 +34,7 @@ export const cppDrill: DrillUnitSeed[] = [
           question: {
             type: "mcq",
             prompt: "What does a `std::string_view` hold internally?",
-            options: ["A pointer to characters and a length", "A private copy of the characters", "A heap buffer it frees later", "A reference count"],
+            options: ["A pointer to characters and a length", "A private copy of the characters, made when it is created", "A heap buffer it frees later", "A reference count"],
             answer: "A pointer to characters and a length",
             explanation: "A view only points at text owned by something else, which is why it is cheap. It does not copy or free anything.",
           },
@@ -69,7 +69,7 @@ export const cppDrill: DrillUnitSeed[] = [
           question: {
             type: "mcq",
             prompt: "Which call checks whether a variant `v` currently holds an `int`?",
-            options: ["std::holds_alternative<int>(v)", "std::get<int>(v)", "v.is_int()", "std::visit<int>(v)"],
+            options: ["std::holds_alternative<int>(v)", "std::get<int>(v)", "v.is_int()", "std::get<int>(v) != std::nullopt"],
             answer: "std::holds_alternative<int>(v)",
             explanation: "holds_alternative answers the yes or no question. get<int> reads the value, and is_int does not exist.",
           },
@@ -155,7 +155,7 @@ export const cppDrill: DrillUnitSeed[] = [
           question: {
             type: "mcq",
             prompt: "When does a destructor run for an ordinary local object?",
-            options: ["Automatically when the object is destroyed", "Only when you call it by name", "When the program starts", "Every time the object is read"],
+            options: ["Automatically when the object is destroyed", "When the program exits, along with all other objects", "When the program starts", "Every time the object is read"],
             answer: "Automatically when the object is destroyed",
             explanation: "C++ calls the destructor for you at the end of the object's life. Needing to call it manually is the mistaken idea.",
           },
@@ -202,7 +202,7 @@ export const cppDrill: DrillUnitSeed[] = [
           question: {
             type: "mcq",
             prompt: "In `struct S` above, which member is initialized first?",
-            options: ["a, because it is declared first", "b, because it is listed first", "They run in parallel", "The compiler picks randomly"],
+            options: ["a, because it is declared first", "b, because it comes first in the initializer list", "They run in parallel", "The compiler picks randomly"],
             answer: "a, because it is declared first",
             explanation: "Declaration order in the class decides. The order in the initializer list is ignored, which is why the code reads an uninitialized b.",
           },
@@ -213,7 +213,7 @@ export const cppDrill: DrillUnitSeed[] = [
           question: {
             type: "mcq",
             prompt: "What unlocks the mutex in the code above?",
-            options: ["The lock_guard destructor at the closing brace", "The compiler at program exit", "The shared++ statement", "You must call unlock() yourself"],
+            options: ["The lock_guard destructor at the closing brace", "The compiler at program exit", "The shared++ statement", "Nothing yet, you must call unlock() before returning"],
             answer: "The lock_guard destructor at the closing brace",
             explanation: "The guard owns the lock and releases it when it goes out of scope. Needing a manual unlock is what the guard replaces.",
           },
@@ -234,7 +234,7 @@ export const cppDrill: DrillUnitSeed[] = [
           question: {
             type: "mcq",
             prompt: "`const char* p = make_name().c_str();` where `make_name()` returns a `std::string`. Is `p` safe to use on the next line?",
-            options: ["No, the temporary string is already destroyed", "Yes, the string lives until main ends", "Yes, c_str() copies the text", "Yes, but only in release builds"],
+            options: ["No, the temporary string is already destroyed", "Yes, the string lives until main ends", "Yes, c_str() makes a copy that the pointer then owns", "Yes, but only in release builds"],
             answer: "No, the temporary string is already destroyed",
             explanation: "The temporary dies at the semicolon, leaving p dangling. c_str() returns a pointer into the string, it does not copy.",
           },

@@ -11,7 +11,7 @@ export const aiprodDrill: DrillUnitSeed[] = [
           question: {
             type: "mcq",
             prompt: "You open a plain chat assistant and type only 'why does my task crash?'. What does it know about your project?",
-            options: ["Nothing beyond that one sentence", "Your whole repository", "The crash log on your device", "Your last few commits"],
+            options: ["Nothing beyond that one sentence", "Your whole repository", "The crash log on your device", "The files open in your editor and your last few commits"],
             answer: "Nothing beyond that one sentence",
             explanation: "A plain chat assistant only sees what you send it. It cannot look at your repo or device on its own, so it can only guess.",
           },
@@ -22,7 +22,7 @@ export const aiprodDrill: DrillUnitSeed[] = [
           question: {
             type: "mcq",
             prompt: "Which prompt gives the assistant the most useful context?",
-            options: ["SPI read returns 0xFF on an STM32 after I enable DMA; clock is 8 MHz", "SPI is broken, help", "Please fix my embedded code", "Why do microcontrollers fail?"],
+            options: ["SPI read returns 0xFF on an STM32 after I enable DMA; clock is 8 MHz", "SPI is broken, help", "My SPI driver stopped working after some recent changes, please find the bug", "Why do microcontrollers fail?"],
             answer: "SPI read returns 0xFF on an STM32 after I enable DMA; clock is 8 MHz",
             explanation: "It names the symptom, the chip, what changed and a setting. The others leave the assistant to guess every one of those.",
           },
@@ -43,7 +43,7 @@ export const aiprodDrill: DrillUnitSeed[] = [
           question: {
             type: "mcq",
             prompt: "You want a review checklist you can paste into a pull request. Which line should you add to the prompt?",
-            options: ["Reply as a short checklist of one-line items", "Be creative", "Explain everything in detail", "Answer as fast as possible"],
+            options: ["Reply as a short checklist of one-line items", "Be creative", "Explain everything in detail, with background for each point", "Answer as fast as possible"],
             answer: "Reply as a short checklist of one-line items",
             explanation: "Naming the format gets you something usable immediately. 'Be creative' or 'in detail' pushes the assistant away from a compact checklist.",
           },
@@ -67,7 +67,7 @@ export const aiprodDrill: DrillUnitSeed[] = [
           question: {
             type: "mcq",
             prompt: "Why include the 'Input' and 'Output' example above?",
-            options: ["It shows the exact shape you want the answer in", "It makes the assistant run faster", "It lets the assistant read your logs by itself", "It guarantees the answer is correct"],
+            options: ["It shows the exact shape you want the answer in", "It makes the assistant run faster", "It lets the assistant read your logs by itself", "It guarantees that the answer is correct for other inputs"],
             answer: "It shows the exact shape you want the answer in",
             explanation: "Examples set the format and style. They do not guarantee correctness, so you still check the result.",
           },
@@ -88,7 +88,7 @@ export const aiprodDrill: DrillUnitSeed[] = [
           question: {
             type: "mcq",
             prompt: "The answer is almost right but uses the heap. What is the best follow-up?",
-            options: ["Redo it with a fixed-size buffer and no heap allocation", "That is wrong", "Try again", "Make it better"],
+            options: ["Redo it with a fixed-size buffer and no heap allocation", "That is wrong", "Try again", "Make it better and more suitable for a small embedded system"],
             answer: "Redo it with a fixed-size buffer and no heap allocation",
             explanation: "A specific instruction tells the assistant exactly what to change. 'Try again' gives it nothing new to work with.",
           },
@@ -151,7 +151,7 @@ export const aiprodDrill: DrillUnitSeed[] = [
           question: {
             type: "mcq",
             prompt: "What is a context window?",
-            options: ["The limited amount of text an assistant can consider at once", "A window that shows your code", "The time the assistant takes to answer", "A list of approved tools"],
+            options: ["The limited amount of text an assistant can consider at once", "A window that shows your code", "The saved history of every chat you have had with the assistant", "A list of approved tools"],
             answer: "The limited amount of text an assistant can consider at once",
             explanation: "The context window is the size of the 'desk'. It is about how much text fits, not about speed or any user interface.",
           },
@@ -162,7 +162,7 @@ export const aiprodDrill: DrillUnitSeed[] = [
           question: {
             type: "mcq",
             prompt: "You want help with one function in a large file. What should you include?",
-            options: ["That function, how it is called, and the error", "The whole file and the whole repo", "Only the file name", "Nothing, to keep it short"],
+            options: ["That function, how it is called, and the error", "The whole file, so that nothing relevant is missing", "Only the file name", "Nothing, to keep it short"],
             answer: "That function, how it is called, and the error",
             explanation: "Relevant pieces give focus. Everything dilutes it, and a file name alone gives the assistant nothing to read.",
           },
@@ -195,7 +195,7 @@ export const aiprodDrill: DrillUnitSeed[] = [
           question: {
             type: "mcq",
             prompt: "What belongs in a reusable session brief?",
-            options: ["Stable facts: platform, rules, style, current task", "The full source of every file", "Your passwords", "Every message from earlier chats"],
+            options: ["Stable facts: platform, rules, style, current task", "The full source of every file", "Your passwords", "A full transcript of the earlier chats, so nothing is lost"],
             answer: "Stable facts: platform, rules, style, current task",
             explanation: "A brief is short and holds what stays true. Full sources would flood the window, and secrets never belong in a prompt.",
           },
@@ -206,7 +206,7 @@ export const aiprodDrill: DrillUnitSeed[] = [
           question: {
             type: "mcq",
             prompt: "Your function calls `ring_push()` from another file. What is the most useful thing to add besides the function?",
-            options: ["The declaration of `ring_push()`", "The whole ring buffer source", "Nothing, the name is enough", "A screenshot of the IDE"],
+            options: ["The declaration of `ring_push()`", "Every file in the project that calls it", "Nothing, the name is enough", "A screenshot of the IDE"],
             answer: "The declaration of `ring_push()`",
             explanation: "The declaration shows the types and contract the assistant needs without the cost of the full body. A name alone invites a guess.",
           },
@@ -217,7 +217,7 @@ export const aiprodDrill: DrillUnitSeed[] = [
           question: {
             type: "mcq",
             prompt: "What is a handoff summary for?",
-            options: ["Starting the next session with the key decisions and open items", "Deleting the previous chat", "Making the assistant remember you permanently", "Speeding up the CPU"],
+            options: ["Starting the next session with the key decisions and open items", "Deleting the previous chat", "Making the assistant remember this project in all of your future chats", "Speeding up the CPU"],
             answer: "Starting the next session with the key decisions and open items",
             explanation: "A summary carries forward only what matters. It does not make the assistant remember anything on its own; you paste it in.",
           },

@@ -57,7 +57,7 @@ export const fdeDrill: DrillUnitSeed[] = [
           question: {
             type: "mcq",
             prompt: "Why create a virtual environment per project?",
-            options: ["It makes Python run faster", "Each project keeps its own package versions without clashing", "It is required before Python can run any file", "It encrypts the project's source code"],
+            options: ["It keeps the project safe by isolating it from the operating system", "Each project keeps its own package versions without clashing", "It is required before Python can run any file", "It encrypts the project's source code"],
             answer: "Each project keeps its own package versions without clashing",
             explanation: "Isolation is the point: project A can use one version of a library while project B uses another. It has no effect on speed or security.",
           },
@@ -68,7 +68,7 @@ export const fdeDrill: DrillUnitSeed[] = [
           question: {
             type: "mcq",
             prompt: "What is the main job of a requirements.txt or pyproject.toml dependency list?",
-            options: ["It makes the code run in parallel", "It lets others install the same packages you used", "It type checks your functions", "It hides your code from other users"],
+            options: ["It makes the code run in parallel", "It lets others install the same packages you used", "It lists the modules that your own project is made of", "It hides your code from other users"],
             answer: "It lets others install the same packages you used",
             explanation: "Dependency files make an environment reproducible. They do not change how the code runs or protect it.",
           },
@@ -199,7 +199,7 @@ export const fdeDrill: DrillUnitSeed[] = [
           question: {
             type: "mcq",
             prompt: "Why log the usage token counts from each response?",
-            options: ["The API refuses requests that do not log them", "They make the output more accurate", "They show the real cost and reveal prompts that are growing", "They are needed to continue the conversation"],
+            options: ["The API refuses requests that do not log them", "They let you claim a refund for any response that was not useful", "They show the real cost and reveal prompts that are growing", "They are needed to continue the conversation"],
             answer: "They show the real cost and reveal prompts that are growing",
             explanation: "Usage numbers tell you what each call costs. They do not change accuracy and are not required to continue a chat.",
           },
@@ -276,7 +276,7 @@ export const fdeDrill: DrillUnitSeed[] = [
           question: {
             type: "mcq",
             prompt: "Where should an API key live?",
-            options: ["Hardcoded in the repository for convenience", "In an environment variable or secret manager", "In the front-end JavaScript sent to browsers", "In a code comment next to the call"],
+            options: ["Hardcoded in the repository for convenience", "In an environment variable or secret manager", "In the front-end JavaScript sent to browsers", "In a private repository, in a config file only your team can read"],
             answer: "In an environment variable or secret manager",
             explanation: "Secrets belong outside source control. Anything in a repo or in browser code can be copied by others.",
           },

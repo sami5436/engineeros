@@ -36,7 +36,7 @@ export const rtosDrill: DrillUnitSeed[] = [
           question: {
             type: "mcq",
             prompt: "You make `read_gyro()` twice as fast. The log still sometimes takes 40 ms. Does the drone stop wobbling?",
-            options: ["No, the gyro still waits for the slow log", "Yes, the gyro now finishes in time", "Yes, because the loop runs twice as often", "No, because the radio is now too slow"],
+            options: ["No, the gyro still waits for the slow log", "Yes, the gyro now finishes in time", "Yes, because the whole loop now runs twice as often", "No, because the radio is now too slow"],
             answer: "No, the gyro still waits for the slow log",
             explanation: "The gyro code was never the slow part. It is late because it has to wait its turn behind a 40 ms write, and speeding it up does not change the queue.",
           },
@@ -59,7 +59,7 @@ export const rtosDrill: DrillUnitSeed[] = [
           question: {
             type: "mcq",
             prompt: "Suppose the gyro and log tasks shared one stack. The log is paused halfway through a function and the gyro runs. What goes wrong?",
-            options: ["The gyro can overwrite the log's local variables", "The gyro runs too slowly to matter", "The log restarts from the top of its loop", "Nothing, the variables are kept in flash"],
+            options: ["The gyro can overwrite the log's local variables", "The gyro runs too slowly to matter", "The log loses its place and restarts from the top of its loop", "Nothing, the variables are kept in flash"],
             answer: "The gyro can overwrite the log's local variables",
             explanation: "A paused function still needs its locals and return address. With a shared stack, the next task would write over them, and the log would resume with garbage.",
           },
@@ -210,7 +210,7 @@ export const rtosDrill: DrillUnitSeed[] = [
           question: {
             type: "mcq",
             prompt: "You measure that the drone's idle task gets 0% of the CPU. What does that suggest?",
-            options: ["Some task is always ready and never lets go", "The drone is saving the most battery", "The scheduler has not started", "All tasks are blocked"],
+            options: ["Some task is always ready and never lets go", "The drone is saving the most battery", "The scheduler has not started", "Every task is blocked, waiting for an event"],
             answer: "Some task is always ready and never lets go",
             explanation: "Idle runs only when every other task is blocked. Getting no time at all means something is always ready, so there is no spare CPU left.",
           },
@@ -376,7 +376,7 @@ export const rtosDrill: DrillUnitSeed[] = [
           question: {
             type: "mcq",
             prompt: "Which call gives a loop a steady 100 ms period regardless of how long `do_work()` takes (if it fits in 100 ms)?",
-            options: ["vTaskDelayUntil", "vTaskDelay", "taskYIELD", "vTaskSuspend"],
+            options: ["vTaskDelayUntil", "vTaskDelay, called last in the loop", "taskYIELD", "vTaskSuspend"],
             answer: "vTaskDelayUntil",
             explanation: "vTaskDelayUntil measures from the previous wake time, so the period holds. vTaskDelay measures from now and adds the work time each loop.",
           },
