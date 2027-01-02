@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { DrillRunner, type DrillItem } from "@/components/drill/drill-runner";
 import { DRILL_LEVEL_NAMES } from "@/content/types";
 import { db, schema as s } from "@/db";
-import { hashSeed, pickReview, seededRandom, shuffle, REVIEW_SIZE } from "@/lib/core/drill";
+import { canRecall, hashSeed, pickReview, seededRandom, shuffle, REVIEW_SIZE } from "@/lib/core/drill";
 import { getPrefs, getStreak, getToday, getXpForDate } from "@/lib/data";
 import { getDrillPath, getDrillQuestions, getLevelSteps } from "@/lib/drill-path";
 import { requireUserId } from "@/lib/session";
@@ -14,7 +14,8 @@ type Row = Awaited<ReturnType<typeof getDrillQuestions>>[number];
 // Option order is fixed per question (same every time), so the answer is not always first.
 function toItem(q: Row, kind: DrillItem["kind"]): DrillItem {
   const options = q.options && q.type !== "truefalse" ? shuffle(q.options, seededRandom(hashSeed(`opt:${q.id}`))) : q.options;
-  return { kind, teach: q.teach, q: { id: q.id, type: q.type, prompt: q.prompt, code: q.code, options } };
+  const recall = (kind === "review" || q.level === 3) && canRecall(q);
+  return { kind, recall, teach: q.teach, q: { id: q.id, type: q.type, prompt: q.prompt, code: q.code, options } };
 }
 
 export default async function DrillSessionPage({ searchParams }: PageProps<"/drill/session">) {

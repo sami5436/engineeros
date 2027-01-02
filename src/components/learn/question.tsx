@@ -19,6 +19,19 @@ export interface Feedback {
   explanation: string;
 }
 
+export function QuestionPrompt({ q }: { q: ClientQuestion }) {
+  return (
+    <>
+      <p className="text-[15px] font-medium leading-snug">{withInlineCode(q.prompt)}</p>
+      {q.code && (
+        <pre className="overflow-x-auto rounded-md border bg-muted px-3 py-2.5 font-mono text-[12.5px] leading-relaxed">
+          <code>{q.code}</code>
+        </pre>
+      )}
+    </>
+  );
+}
+
 export function QuestionView({
   q,
   value,
@@ -39,12 +52,7 @@ export function QuestionView({
 
   return (
     <div className="flex flex-col gap-3">
-      <p className="text-[15px] font-medium leading-snug">{withInlineCode(q.prompt)}</p>
-      {q.code && (
-        <pre className="overflow-x-auto rounded-md border bg-muted px-3 py-2.5 font-mono text-[12.5px] leading-relaxed">
-          <code>{q.code}</code>
-        </pre>
-      )}
+      <QuestionPrompt q={q} />
       {q.type === "fill" ? (
         <Input
           value={value}

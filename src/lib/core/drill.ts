@@ -1,5 +1,7 @@
 // Morning Drill logic: a fixed path of units, 3 levels each. New ideas first, then a few older questions.
 
+import type { QuestionType } from "./grading";
+
 export interface DrillQuestion {
   id: number;
   skillId: string;
@@ -62,6 +64,15 @@ export function pickReview(pool: DrillQuestion[], state: Map<number, DrillState>
     .sort((a, b) => a.s.box - b.s.box || a.s.dueAt.getTime() - b.s.dueAt.getTime() || a.q.id - b.q.id)
     .slice(0, max)
     .map((x) => x.q.id);
+}
+
+/**
+ * True when a question can be answered from memory with its options hidden.
+ * "Which ..." questions usually compare the options, so they keep them.
+ */
+export function canRecall(q: { type: QuestionType; prompt: string }): boolean {
+  if (q.type !== "mcq" && q.type !== "output") return false;
+  return /\b(what|why|how)\b/i.test(q.prompt) && !/\b(which|options?|of these|following)\b/i.test(q.prompt);
 }
 
 export const REVIEW_SIZE = 3; // older questions added after the day's new ideas

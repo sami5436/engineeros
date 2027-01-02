@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { skills } from "@/content/skills";
 import { tracks } from "@/content/tracks";
 import { addDays, diffDays, mondayOf, todayIn, weekday } from "./dates";
-import { levelForPasses, levelPassed, pickReview } from "./drill";
+import { canRecall, levelForPasses, levelPassed, pickReview } from "./drill";
 import { isCorrect } from "./grading";
 import { dueAtFor, nextBox } from "./leitner";
 import { earnedLevel, validateSelfAssessment } from "./mastery";
@@ -245,6 +245,16 @@ describe("weekly planner", () => {
       [1, 2, 3, 4, 5],
     );
     expect([...moves.entries()]).toEqual([[1, "2026-12-21"]]);
+  });
+});
+
+describe("recall questions", () => {
+  it("hides the options only when the question stands on its own", () => {
+    expect(canRecall({ type: "mcq", prompt: "Why is a navigation goal sent as an action?" })).toBe(true);
+    expect(canRecall({ type: "output", prompt: "What does this print?" })).toBe(true);
+    expect(canRecall({ type: "mcq", prompt: "Which constraint is best?" })).toBe(false);
+    expect(canRecall({ type: "mcq", prompt: "What do the following share?" })).toBe(false);
+    expect(canRecall({ type: "truefalse", prompt: "What the kernel runs is fixed." })).toBe(false);
   });
 });
 
