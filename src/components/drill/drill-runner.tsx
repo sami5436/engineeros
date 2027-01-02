@@ -9,12 +9,14 @@ import { checkAnswer, finishDrill } from "@/app/actions/learning";
 import { Markdown } from "@/components/common/markdown";
 import { type ClientQuestion, type Feedback, QuestionView } from "@/components/learn/question";
 import { XpResult } from "@/components/game/xp-result";
+import { RecallView } from "./recall-view";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { DRILL_LEVEL_NAMES } from "@/content/types";
 import { cn } from "@/lib/utils";
 
 export interface DrillItem {
   kind: "learn" | "review" | "retry"; // learn: teach card first. review: question first. retry: missed item, card again.
+  recall: boolean; // options hidden: answer from memory, then grade yourself
   teach: string | null;
   q: ClientQuestion;
 }
@@ -50,6 +52,7 @@ export function DrillRunner({ items, nodeSkillId, level, stepIds, title, subtitl
   const [phase, setPhase] = useState<"teach" | "question">(() => (items[0] && items[0].kind !== "review" && items[0].teach ? "teach" : "question"));
   const [value, setValue] = useState("");
   const [feedback, setFeedback] = useState<Feedback | null>(null);
+  const [graded, setGraded] = useState(false);
   const [showCard, setShowCard] = useState(() => needsCard(items[0]));
   const [firstTries, setFirstTries] = useState<{ questionId: number; answer: string }[]>([]);
   const [combo, setCombo] = useState(0);
@@ -58,6 +61,7 @@ export function DrillRunner({ items, nodeSkillId, level, stepIds, title, subtitl
   const [finishing, startFinish] = useTransition();
 
   const item = queue[pos];
+  const needsGrade = Boolean(item?.recall && feedback && !graded);
   const progress = Math.min(1, (pos + (feedback ? 1 : phase === "question" ? 0.5 : 0)) / Math.max(1, queue.length));
 
   const finish = useCallback(
@@ -76,18 +80,67 @@ export function DrillRunner({ items, nodeSkillId, level, stepIds, title, subtitl
     [nodeSkillId, level, stepIds, router],
   );
 
+  const advance = useCallback(
+    (q: DrillItem[], tries: typeof firstTries) => {
+      if (pos + 1 >= q.length) {
+        // Keep the answered question on screen: if the save fails, Finish stays there to retry.
+        finish(tries);
+        return;
+      }
+      const n = q[pos + 1];
+      setFeedback(null);
+      setGraded(false);
+      setValue("");
+      setShowCard(needsCard(n));
+      setPhase(n.kind !== "review" && n.teach ? "teach" : "question");
+      setPos(pos + 1);
+    },
+    [pos, finish],
+  );
+
+  /** Counts a first try, and queues a missed question to come back once. */
+  const record = useCallback(
+    (correct: boolean, answer: string) => {
+      if (item.kind === "retry") return { q: queue, tries: firstTries };
+      const tries = [...firstTries, { questionId: item.q.id, answer }];
+      const q = correct ? queue : [...queue, { ...item, kind: "retry" as const }];
+      setFirstTries(tries);
+      setQueue(q);
+      setCombo((c) => (correct ? c + 1 : 0));
+      return { q, tries };
+    },
+    [item, queue, firstTries],
+  );
+
+  const grade = useCallback(
+    (knewIt: boolean) => {
+      if (!needsGrade || !feedback) return;
+      setGraded(true);
+      setFeedback({ ...feedback, correct: knewIt });
+      const { q, tries } = record(knewIt, knewIt ? feedback.answer : "");
+      advance(q, tries);
+    },
+    [needsGrade, feedback, record, advance],
+  );
+
   const inFlight = useRef(false);
   const check = useCallback(() => {
-    if (!item || phase !== "question" || feedback || !value.trim() || inFlight.current) return;
+    if (!item || phase !== "question" || feedback || inFlight.current) return;
+    if (!value.trim() && !item.recall) return;
     inFlight.current = true;
     startCheck(async () => {
       try {
         const fb = await checkAnswer(item.q.id, value);
-        setFeedback(fb);
-        if (item.kind !== "retry") {
-          setFirstTries((t) => [...t, { questionId: item.q.id, answer: value }]);
-          setCombo((c) => (fb.correct ? c + 1 : 0));
-          if (!fb.correct) setQueue((qq) => [...qq, { ...item, kind: "retry" }]);
+        if (!item.recall) {
+          setFeedback(fb);
+          record(fb.correct, value);
+        } else if (value.trim()) {
+          setFeedback(fb);
+        } else {
+          // Left blank is a miss, so there is nothing to grade.
+          setFeedback({ ...fb, correct: false });
+          setGraded(true);
+          record(false, "");
         }
       } catch {
         toast.error("Could not check that answer.");
@@ -95,45 +148,39 @@ export function DrillRunner({ items, nodeSkillId, level, stepIds, title, subtitl
         inFlight.current = false;
       }
     });
-  }, [item, phase, feedback, value]);
+  }, [item, phase, feedback, value, record]);
 
   const next = useCallback(() => {
     if (phase === "teach") {
       setPhase("question");
       return;
     }
-    if (!feedback) return;
-    if (pos + 1 >= queue.length) {
-      // Keep the answered question on screen: if the save fails, Finish stays there to retry.
-      finish(firstTries);
-      return;
-    }
-    const n = queue[pos + 1];
-    setFeedback(null);
-    setValue("");
-    setShowCard(needsCard(n));
-    setPhase(n.kind !== "review" && n.teach ? "teach" : "question");
-    setPos((p) => p + 1);
-  }, [phase, feedback, pos, queue, finish, firstTries]);
+    if (!feedback || needsGrade) return;
+    advance(queue, firstTries);
+  }, [phase, feedback, needsGrade, advance, queue, firstTries]);
 
-  // Keyboard: 1-4 pick an option, Enter continues or checks.
+  // Keyboard: 1-4 pick an option, Enter continues or checks. After a recall, 1 is missed and 2 is got it.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (result || !item || finishing) return;
-      if (e.key === "Enter") {
+      if (needsGrade) {
+        if (e.key === "1" || e.key === "2") grade(e.key === "2");
+        return;
+      }
+      if (e.key === "Enter" && !e.shiftKey) {
         e.preventDefault();
         if (phase === "teach" || feedback) next();
         else check();
         return;
       }
-      if ((e.target as HTMLElement).tagName === "INPUT" || feedback || phase === "teach") return;
+      if ((e.target as HTMLElement).tagName === "INPUT" || item.recall || feedback || phase === "teach") return;
       const opts = item.q.type === "truefalse" ? ["true", "false"] : (item.q.options ?? []);
       const n = Number(e.key);
       if (n >= 1 && n <= opts.length) setValue(opts[n - 1]);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [item, phase, feedback, next, check, result, finishing]);
+  }, [item, phase, feedback, needsGrade, grade, next, check, result, finishing]);
 
   if (items.length === 0) {
     return (
@@ -177,7 +224,11 @@ export function DrillRunner({ items, nodeSkillId, level, stepIds, title, subtitl
             </div>
           ) : (
             <>
-              <QuestionView q={item.q} value={value} onChange={setValue} feedback={feedback} autoFocus />
+              {item.recall ? (
+                <RecallView q={item.q} value={value} onChange={setValue} feedback={feedback} />
+              ) : (
+                <QuestionView q={item.q} value={value} onChange={setValue} feedback={feedback} autoFocus />
+              )}
               {item.teach && (
                 <div className="mt-3">
                   <button type="button" aria-expanded={showCard} onClick={() => setShowCard((v) => !v)} className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground">
@@ -191,18 +242,23 @@ export function DrillRunner({ items, nodeSkillId, level, stepIds, title, subtitl
         </div>
       </div>
 
-      <div className={cn("sticky bottom-0 -mx-4 border-t px-4 py-3 md:mx-0 md:rounded-lg md:border", feedback ? (feedback.correct ? "bg-success/10" : "bg-destructive/10") : "bg-background")}>
+      <div className={cn("sticky bottom-0 -mx-4 border-t px-4 py-3 md:mx-0 md:rounded-lg md:border", feedback && !needsGrade ? (feedback.correct ? "bg-success/10" : "bg-destructive/10") : "bg-background")}>
         <div className="flex items-center gap-3">
           <span className="text-sm font-medium">
-            {isTeach ? <span className="text-xs font-normal text-muted-foreground">Read it, then continue</span> : feedback ? (feedback.correct ? "Nice." : "Not quite. It comes back once at the end.") : <span className="hidden text-xs font-normal text-muted-foreground sm:inline">Enter to check · 1-4 to pick</span>}
+            {isTeach ? <span className="text-xs font-normal text-muted-foreground">Read it, then continue</span> : needsGrade ? "Did you have the key idea?" : feedback ? (feedback.correct ? "Nice." : "Not quite. It comes back once at the end.") : <span className="hidden text-xs font-normal text-muted-foreground sm:inline">{item.recall ? "Enter to compare" : "Enter to check · 1-4 to pick"}</span>}
           </span>
-          {isTeach || feedback ? (
+          {needsGrade ? (
+            <div className="ml-auto flex gap-2">
+              <Button variant="outline" onClick={() => grade(false)}>Missed it</Button>
+              <Button onClick={() => grade(true)}>Got it</Button>
+            </div>
+          ) : isTeach || feedback ? (
             <Button className="ml-auto min-w-28" onClick={next} disabled={finishing}>
               {finishing && <Loader2 className="animate-spin" />} {!isTeach && pos + 1 >= queue.length ? "Finish" : "Continue"}
             </Button>
           ) : (
-            <Button className="ml-auto min-w-28" onClick={check} disabled={!value.trim() || checking}>
-              {checking && <Loader2 className="animate-spin" />} Check
+            <Button className="ml-auto min-w-28" onClick={check} disabled={(!value.trim() && !item.recall) || checking}>
+              {checking && <Loader2 className="animate-spin" />} {!item.recall ? "Check" : value.trim() ? "Compare" : "I don't know"}
             </Button>
           )}
         </div>
