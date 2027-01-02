@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { checkAnswer, finishDrill } from "@/app/actions/learning";
 import { Markdown } from "@/components/common/markdown";
 import { type ClientQuestion, type Feedback, QuestionView } from "@/components/learn/question";
+import { XpResult } from "@/components/game/xp-result";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { DRILL_LEVEL_NAMES } from "@/content/types";
 import { cn } from "@/lib/utils";
@@ -239,7 +240,8 @@ function Summary({ result, title, xpAtStart, xpGoal, streakAtStart, nodeSkillId,
         <Tile label="Accuracy" value={`${pct}%`} />
         <Tile label="Streak" value={`${streakAtStart.streakActiveToday ? streakAtStart.streak : streakAtStart.streak + 1}d`} icon={<Flame className="size-3.5 text-primary" />} />
       </div>
-      <div className="mt-4 w-full rounded-lg border bg-card p-3 text-left">
+      <div className="mt-4 w-full"><XpResult before={result.totalXpBefore} gained={result.xp} /></div>
+      <div className="mt-2 w-full rounded-lg border bg-card p-3 text-left">
         <div className="mb-1.5 flex items-center justify-between text-xs">
           <span className="flex items-center gap-1.5 text-muted-foreground"><Target className="size-3.5" /> Daily goal</span>
           <span className="tabular">{Math.min(xpNow, xpGoal)}/{xpGoal} XP</span>

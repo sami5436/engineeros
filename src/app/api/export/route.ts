@@ -11,7 +11,7 @@ export async function GET() {
   const [
     user, preferences, trackWeights, lessonProgress, skillMastery, studySessions, assessmentAttempts,
     questionState, flashcards, ownFlashcards, flashcardReviews, weeklyPlans, dailyTasks, projects,
-    notes, prompts, promptStats, experiments, achievements, resourceProgress, activity,
+    notes, prompts, promptStats, experiments, achievements, resourceProgress, activity, gameResults,
   ] = await Promise.all([
     db.select({ id: s.users.id, name: s.users.name, email: s.users.email, createdAt: s.users.createdAt }).from(s.users).where(eq(s.users.id, userId)),
     db.select().from(s.userPreferences).where(eq(s.userPreferences.userId, userId)),
@@ -34,6 +34,7 @@ export async function GET() {
     db.select().from(s.workAchievements).where(eq(s.workAchievements.userId, userId)),
     db.select().from(s.resourceProgress).where(eq(s.resourceProgress.userId, userId)),
     db.select().from(s.activityLog).where(eq(s.activityLog.userId, userId)),
+    db.select().from(s.gameResults).where(eq(s.gameResults.userId, userId)),
   ]);
 
   const projectIds = projects.map((p) => p.id);
@@ -56,7 +57,7 @@ export async function GET() {
       notes,
       poolsideLab: { prompts, promptStats, experiments },
       workJournal: { achievements, achievementSkills, achievementCompetencies },
-      resourceProgress, activity,
+      resourceProgress, activity, gameResults,
     },
     null,
     2,

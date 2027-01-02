@@ -452,3 +452,17 @@ export const activityLog = pgTable("activity_log", {
   label: text("label"),
   createdAt: createdAt(),
 }, (t) => [index("activity_user_date_idx").on(t.userId, t.date)]);
+
+// ---------- arcade ----------
+// One row per thing that can be won once. The key makes every reward idempotent: a date for daily games and
+// chests, a Monday for bosses, a brief id for industry briefs.
+export const gameResults = pgTable("game_results", {
+  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  game: text("game").$type<"incident" | "ballpark" | "brief" | "chest" | "boss">().notNull(),
+  key: text("key").notNull(),
+  date: date("date").notNull(),
+  refId: text("ref_id"), // incident case id, boss id
+  score: integer("score").notNull().default(0), // incident: stars, ballpark: points
+  xp: integer("xp").notNull().default(0),
+  createdAt: createdAt(),
+}, (t) => [primaryKey({ columns: [t.userId, t.game, t.key] })]);

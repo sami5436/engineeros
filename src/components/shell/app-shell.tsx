@@ -16,17 +16,19 @@ import {
   CommandShortcut,
 } from "@/components/ui/command";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
+import type { Rank } from "@/lib/core/game";
 import { cn } from "@/lib/utils";
 import { NAV, NAV_FLAT } from "./nav";
 
 interface Props {
   user: { name: string | null; image: string | null };
   streak: number;
+  rank: Rank;
   signOutAction: () => Promise<void>;
   children: React.ReactNode;
 }
 
-export function AppShell({ user, streak, signOutAction, children }: Props) {
+export function AppShell({ user, streak, rank, signOutAction, children }: Props) {
   const pathname = usePathname();
   const router = useRouter();
   const { setTheme, resolvedTheme } = useTheme();
@@ -131,6 +133,15 @@ export function AppShell({ user, streak, signOutAction, children }: Props) {
           )}
         </button>
         <div className="flex-1 overflow-y-auto px-2">{navList(collapsed)}</div>
+        <Link href="/arcade" title={`Level ${rank.level}, ${rank.title}`} className={cn("flex items-center gap-2.5 border-t border-sidebar-border px-3 py-2.5 hover:bg-sidebar-accent", collapsed && "justify-center px-0")}>
+          <span className="grid size-7 shrink-0 place-items-center rounded-md border border-primary/50 text-xs font-semibold text-primary tabular">{rank.level}</span>
+          {!collapsed && (
+            <span className="min-w-0 flex-1">
+              <span className="flex items-baseline justify-between gap-2 text-xs"><span className="truncate">{rank.title}</span><span className="text-[10px] text-muted-foreground tabular">{rank.into}/{rank.span}</span></span>
+              <span className="mt-1 block h-1 overflow-hidden rounded-full bg-muted"><span className="block h-full rounded-full bg-primary transition-[width] duration-500" style={{ width: `${(100 * rank.into) / rank.span}%` }} /></span>
+            </span>
+          )}
+        </Link>
         <div className={cn("flex items-center gap-1 border-t border-sidebar-border p-2", collapsed && "flex-col")}>
           <Button variant="ghost" size="icon-sm" onClick={toggleSidebar} aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"} title="Toggle sidebar ( [ )">
             {collapsed ? <PanelLeftOpen /> : <PanelLeftClose />}
@@ -151,7 +162,7 @@ export function AppShell({ user, streak, signOutAction, children }: Props) {
           </Button>
           <Logo />
           <span className="text-sm font-semibold">EngineerOS</span>
-          <span className="ml-auto text-xs text-muted-foreground tabular">{streak > 0 ? `${streak}-day streak` : ""}</span>
+          <span className="ml-auto text-xs text-muted-foreground tabular">Level {rank.level}{streak > 0 && ` · ${streak} day streak`}</span>
           <Button variant="ghost" size="icon-sm" onClick={() => setPaletteOpen(true)} aria-label="Search">
             <Search />
           </Button>
@@ -175,6 +186,8 @@ export function AppShell({ user, streak, signOutAction, children }: Props) {
             {[
               { label: "Start today's session", href: "/today" },
               { label: "Start morning drill", href: "/drill/session" },
+              { label: "Play today's incident", href: "/incidents" },
+              { label: "Play today's Ballpark", href: "/ballpark" },
               { label: "Review flashcards", href: "/flashcards/review" },
               { label: "Log a work achievement", href: "/journal?new=1" },
               { label: "Record a productivity experiment", href: "/lab?tab=experiments&new=1" },

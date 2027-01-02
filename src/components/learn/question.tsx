@@ -1,6 +1,7 @@
 "use client";
 
 import { Check, X } from "lucide-react";
+import { withInlineCode } from "@/components/common/inline-code";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 
@@ -103,16 +104,5 @@ export function QuestionView({
         </div>
       )}
     </div>
-  );
-}
-
-/** Renders `code` spans in plain prompt text. */
-function withInlineCode(text: string) {
-  return text.split(/(`[^`]+`)/g).map((part, i) =>
-    part.startsWith("`") && part.endsWith("`") && part.length > 2 ? (
-      <code key={i} className="rounded bg-muted px-1 py-0.5 font-mono text-[0.9em]">{part.slice(1, -1)}</code>
-    ) : (
-      part
-    ),
   );
 }

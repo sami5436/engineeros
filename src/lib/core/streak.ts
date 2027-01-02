@@ -4,26 +4,36 @@ export interface StreakInfo {
   current: number;
   longest: number;
   activeToday: boolean;
+  shields: number; // missed days the streak can still absorb
 }
 
-/** A day counts if it has any qualifying activity. The streak survives until today ends. */
+export const SHIELD_EVERY = 7; // active days in a run per shield earned
+export const MAX_SHIELDS = 2;
+
+/**
+ * A day counts if it has any qualifying activity. The streak survives until today ends.
+ * Every 7 active days in a run earn a shield, and a missed day spends one instead of ending the run.
+ * Shields are replayed from the dates alone, so there is nothing to store or keep in sync.
+ */
 export function computeStreak(activeDates: Iterable<ISODate>, today: ISODate): StreakInfo {
-  const set = new Set(activeDates);
+  const set = new Set([...activeDates].filter((d) => d <= today));
   const activeToday = set.has(today);
+  const first = [...set].sort()[0];
   let current = 0;
-  let cursor = activeToday ? today : addDays(today, -1);
-  while (set.has(cursor)) {
-    current++;
-    cursor = addDays(cursor, -1);
-  }
-  const sorted = [...set].sort();
   let longest = 0;
-  let run = 0;
-  let prev: ISODate | null = null;
-  for (const d of sorted) {
-    run = prev && addDays(prev, 1) === d ? run + 1 : 1;
-    longest = Math.max(longest, run);
-    prev = d;
+  let shields = 0;
+  for (let d = first; d !== undefined && d <= today; d = addDays(d, 1)) {
+    if (set.has(d)) {
+      current++;
+      longest = Math.max(longest, current);
+      if (current % SHIELD_EVERY === 0) shields = Math.min(MAX_SHIELDS, shields + 1);
+    } else if (d === today) {
+      break; // today is not over yet
+    } else if (shields > 0) {
+      shields--;
+    } else {
+      current = 0;
+    }
   }
-  return { current, longest: Math.max(longest, current), activeToday };
+  return { current, longest, activeToday, shields };
 }

@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, count, desc, eq, gte, inArray, isNull, lte, or, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, gte, inArray, isNull, lte, ne, or, sql } from "drizzle-orm";
 import { cache } from "react";
 import { db, schema as s } from "@/db";
 import { todayIn, type ISODate, addDays } from "@/lib/core/dates";
@@ -114,21 +114,25 @@ export const getRoadmap = cache(async (userId: string) => {
   return { roadmap, done, current, weekOfSkill: new Map(roadmap.flatMap((w) => w.skillIds.map((id) => [id, w.week] as const))) };
 });
 
+/** Activity rows that only hand out XP. Claiming a reward is not practice, so it never keeps a streak alive. */
+export const REWARD_TYPE = "reward";
+
 export const getActivityDates = cache(async (userId: string) => {
   const rows = await db
     .selectDistinct({ date: s.activityLog.date })
     .from(s.activityLog)
-    .where(eq(s.activityLog.userId, userId));
+    .where(and(eq(s.activityLog.userId, userId), ne(s.activityLog.type, REWARD_TYPE)));
   return rows.map((r) => r.date);
 });
 
 export const getStreak = cache(async (userId: string) => computeStreak(await getActivityDates(userId), await getToday(userId)));
 
+/** XP practiced on a day. Rewards are left out, so a chest cannot fill the daily goal. */
 export const getXpForDate = cache(async (userId: string, date: ISODate) => {
   const [row] = await db
     .select({ xp: sql<number>`coalesce(sum(${s.activityLog.xp}), 0)::int` })
     .from(s.activityLog)
-    .where(and(eq(s.activityLog.userId, userId), eq(s.activityLog.date, date)));
+    .where(and(eq(s.activityLog.userId, userId), eq(s.activityLog.date, date), ne(s.activityLog.type, REWARD_TYPE)));
   return row?.xp ?? 0;
 });
 

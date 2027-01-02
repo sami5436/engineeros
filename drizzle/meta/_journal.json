@@ -15,6 +15,13 @@
       "when": 1797800369733,
       "tag": "0001_yellow_white_queen",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798779572622,
+      "tag": "0002_arcade",
+      "breakpoints": true
     }
   ]
 }
